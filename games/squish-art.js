@@ -3,6 +3,7 @@
   "use strict";
   function squishSVG(s, mood, cls) {
     mood = mood || "open";
+    var B = mood === "back"; // the plush's back: same colours and patches, no face, belly or snout (claw3d.js)
     var b = s.body, a = s.accent, ink = s.ink || "#3a2e45", eye = s.eye || "#2b2235";
     var back = "", front = "", face = 0, ex = 26, ey = 110, showMouth = true, eyeR = 1;
     // clip patterns (tie-dye, cone lattice) to the body outline; ids stay unique on a page with many squishes
@@ -19,7 +20,7 @@
     }
     if (t === "frog") {
       back += '<circle cx="66" cy="56" r="24" fill="' + b + '"/><circle cx="134" cy="56" r="24" fill="' + b + '"/>';
-      front += '<circle cx="66" cy="56" r="14" fill="#fff"/><circle cx="134" cy="56" r="14" fill="#fff"/>';
+      if (!B) front += '<circle cx="66" cy="56" r="14" fill="#fff"/><circle cx="134" cy="56" r="14" fill="#fff"/>';
       ey = 57; ex = 34; face = 20;
     }
     if (t === "axolotl") {
@@ -34,7 +35,7 @@
       // one big black patch on the lower left (as on the real plush) plus a patch around the right ear
       front += '<path d="M19 112 C30 120 50 132 58 154 C64 168 70 176 78 179 C46 177 20 160 19 112Z" fill="' + a + '"/>';
       front += '<ellipse cx="148" cy="74" rx="22" ry="16" transform="rotate(20 148 74)" fill="' + a + '"/>';
-      front += '<ellipse cx="100" cy="140" rx="30" ry="17" fill="#ffc6d6"/><ellipse cx="90" cy="140" rx="4" ry="5" fill="#d9879f"/><ellipse cx="110" cy="140" rx="4" ry="5" fill="#d9879f"/>';
+      if (!B) front += '<ellipse cx="100" cy="140" rx="30" ry="17" fill="#ffc6d6"/><ellipse cx="90" cy="140" rx="4" ry="5" fill="#d9879f"/><ellipse cx="110" cy="140" rx="4" ry="5" fill="#d9879f"/>';
       showMouth = false;
     }
     if (t === "hedgehog") {
@@ -47,8 +48,8 @@
     }
     if (t === "owl") {
       back += '<polygon points="40,66 44,22 76,48" fill="' + b + '"/><polygon points="160,66 156,22 124,48" fill="' + b + '"/>';
-      front += '<circle cx="74" cy="104" r="19" fill="#fff"/><circle cx="126" cy="104" r="19" fill="#fff"/>';
-      front += '<polygon points="92,118 108,118 100,132" fill="' + a + '"/>';
+      if (!B) front += '<circle cx="74" cy="104" r="19" fill="#fff"/><circle cx="126" cy="104" r="19" fill="#fff"/>' +
+        '<polygon points="92,118 108,118 100,132" fill="' + a + '"/>';
       ey = 104; eyeR = 1.25; showMouth = false;
     }
     if (t === "pineapple") {
@@ -61,7 +62,7 @@
       back += '<polygon points="34,74 30,42 70,52" fill="#fbf6fd" stroke="#dcc6ec" stroke-width="2.5"/><polygon points="166,74 170,42 130,52" fill="#fbf6fd" stroke="#dcc6ec" stroke-width="2.5"/>';
       back += '<polygon points="40,64 37,49 56,54" fill="#ffc6e2"/><polygon points="160,64 163,49 144,54" fill="#ffc6e2"/>';
       back += '<polygon points="90,46 100,6 110,46" fill="#ffb3d9"/><path d="M92 38 l16 -5 M94 27 l12 -4 M96 16 l8 -3" stroke="#e05aa0" stroke-width="2.5" stroke-linecap="round"/>';
-      front += '<ellipse cx="100" cy="136" rx="23" ry="13" fill="#fff"/><ellipse cx="92" cy="136" rx="3" ry="4" fill="#ff8fc0"/><ellipse cx="108" cy="136" rx="3" ry="4" fill="#ff8fc0"/>';
+      if (!B) front += '<ellipse cx="100" cy="136" rx="23" ry="13" fill="#fff"/><ellipse cx="92" cy="136" rx="3" ry="4" fill="#ff8fc0"/><ellipse cx="108" cy="136" rx="3" ry="4" fill="#ff8fc0"/>';
       showMouth = false;
     }
     if (t === "shark") {
@@ -77,13 +78,13 @@
       // shaggy tufts on top, big floppy ears, pale face mask and one little tooth
       back += '<path d="M56 56 Q60 26 78 44 Q84 16 98 40 Q106 12 116 40 Q130 18 134 46 Q148 30 146 58Z" fill="' + a + '"/>';
       back += '<ellipse cx="20" cy="104" rx="18" ry="28" transform="rotate(-12 20 104)" fill="' + a + '"/><ellipse cx="180" cy="104" rx="18" ry="28" transform="rotate(12 180 104)" fill="' + a + '"/>';
-      if (s.face) front += '<ellipse cx="100" cy="114" rx="50" ry="34" fill="' + s.face + '"/>';
-      front += '<rect x="108" y="126" width="6" height="7" rx="1.5" fill="#fff" stroke="#c9b9a8" stroke-width="1"/>';
+      if (s.face && !B) front += '<ellipse cx="100" cy="114" rx="50" ry="34" fill="' + s.face + '"/>';
+      if (!B) front += '<rect x="108" y="126" width="6" height="7" rx="1.5" fill="#fff" stroke="#c9b9a8" stroke-width="1"/>';
     }
     if (t === "duck") {
       front += '<path d="M18 112 C18 66 50 40 100 40 C150 40 182 66 182 112 C150 98 50 98 18 112Z" fill="' + a + '"/>';
       front += '<path d="M24 114 C60 102 140 102 176 114" stroke="#fff" stroke-width="6" fill="none"/>';
-      front += '<ellipse cx="100" cy="126" rx="22" ry="11" fill="#ffb02e"/><path d="M84 126 q16 7 32 0" stroke="#d58a10" stroke-width="2" fill="none"/>';
+      if (!B) front += '<ellipse cx="100" cy="126" rx="22" ry="11" fill="#ffb02e"/><path d="M84 126 q16 7 32 0" stroke="#d58a10" stroke-width="2" fill="none"/>';
       ey = 82; showMouth = false;
     }
     if (t === "squid") {
@@ -125,7 +126,7 @@
       back += '<path d="M100 46 C88 30 70 30 62 40 C78 42 90 46 100 52Z" fill="' + s.leaf + '"/><path d="M100 46 C112 30 130 30 138 40 C122 42 110 46 100 52Z" fill="' + s.leaf + '"/>' +
               '<rect x="96" y="22" width="8" height="24" rx="4" fill="' + s.leaf + '"/>';
     }
-    if (t === "sloth") {
+    if (t === "sloth" && !B) {
       front += '<ellipse cx="100" cy="114" rx="70" ry="40" fill="' + s.belly + '"/>';
       front += '<ellipse cx="72" cy="112" rx="24" ry="15" transform="rotate(-18 72 112)" fill="' + a + '"/><ellipse cx="128" cy="112" rx="24" ry="15" transform="rotate(18 128 112)" fill="' + a + '"/>';
       front += '<ellipse cx="100" cy="126" rx="7" ry="5" fill="#5a3a22"/>';
@@ -134,8 +135,8 @@
       var ear = s.ear || b;
       back += '<path d="M38 80 Q26 4 86 48Z" fill="' + ear + '"/><path d="M162 80 Q174 4 114 48Z" fill="' + ear + '"/>' +
               '<path d="M48 70 Q40 24 74 50Z" fill="#fff"/><path d="M152 70 Q160 24 126 50Z" fill="#fff"/>';
-      front += '<ellipse cx="100" cy="134" rx="36" ry="24" fill="' + s.belly + '"/><ellipse cx="100" cy="120" rx="9" ry="6.5" fill="#2b2235"/>';
-      if (s.tongue) front += '<path d="M94 128 q6 16 12 0Z" fill="#ff7fa0"/>';
+      if (!B) front += '<ellipse cx="100" cy="134" rx="36" ry="24" fill="' + s.belly + '"/><ellipse cx="100" cy="120" rx="9" ry="6.5" fill="#2b2235"/>';
+      if (s.tongue && !B) front += '<path d="M94 128 q6 16 12 0Z" fill="#ff7fa0"/>';
       if (s.collar !== false) front += '<path d="M36 150 Q100 178 164 150 L156 166 Q100 192 44 166Z" fill="' + a + '"/><path d="M86 170 L114 170 L100 194Z" fill="' + a + '"/>';
     }
     if (t === "icecream") {
@@ -148,7 +149,7 @@
       for (var d = 0; d < 6; d++) { var lx0 = 34 + d * 24; lat += "M" + lx0 + " 148 l26 26 M" + (lx0 + 26) + " 148 l-26 26 "; }
       front += clipped('<path d="' + lat + '" stroke="#9c6533" stroke-width="2.5" stroke-linecap="round"/>');
     }
-    if (s.flower) {
+    if (s.flower && !B) {
       front += '<g transform="translate(66 56)">' + [0, 72, 144, 216, 288].map(function (r) { return '<ellipse cx="0" cy="-8" rx="6" ry="8" fill="' + s.flower + '" transform="rotate(' + r + ')"/>'; }).join("") + '<circle r="4.5" fill="#fff"/></g>';
     }
     var spotsSvg = "";
@@ -161,6 +162,7 @@
     if (s.stripes) body += '<path d="M100 42 L100 178 M70 46 Q56 110 68 176 M130 46 Q144 110 132 176 M42 66 Q26 116 44 166 M158 66 Q174 116 156 166" stroke="' + s.stripes + '" stroke-width="8" fill="none" stroke-linecap="round"/>';
     var belly = s.belly ? '<ellipse cx="100" cy="146" rx="' + (t === "hedgehog" ? 62 : 50) + '" ry="' + (t === "hedgehog" ? 44 : 30) + '" fill="' + s.belly + '"/>' : "";
     if (t === "hedgehog") belly = '<ellipse cx="100" cy="128" rx="60" ry="46" fill="' + s.belly + '"/>';
+    if (B) belly = "";
 
     var fy = ey + (t === "frog" ? 0 : face);
     function eyeOpen(x) {
@@ -178,7 +180,7 @@
 
     return '<svg class="squish ' + (cls || "") + '" viewBox="0 0 200 200" role="img" aria-label="' + s.name + ' illustration">' +
       '<ellipse cx="100" cy="186" rx="64" ry="8" fill="rgba(74,59,92,.13)"/>' +
-      back + body + belly + front + cheeks + eyes + mouth + "</svg>";
+      back + body + belly + front + (B ? "" : cheeks + eyes + mouth) + "</svg>";
   }
   window.squishSVG = squishSVG;
 })();
