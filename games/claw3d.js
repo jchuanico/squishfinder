@@ -506,6 +506,8 @@ function startGame() {
   store.plays++; save("sf_claw3d", store);
   track({ ev: "claw_play" });
   el.title.hidden = true; el.over.hidden = true;
+  // drop focus from the hidden overlay (Safari keeps it on the nickname box after a click), so arrows/WASD reach the game
+  try { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); } catch (e) {}
   if (squishes.length < REFILL_BELOW) refill();
   ensureGold();
   nextTurn();
@@ -964,9 +966,15 @@ function nudge(k) {
   if (k === "down") claw.z = clamp(claw.z + d, LIM.z0, LIM.z1);
 }
 const KEYS = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", Space: "drop", Enter: "drop" };
+// some keyboards/browsers leave e.code empty, so fall back to e.key
+const KEYS2 = { ArrowLeft: "left", Left: "left", a: "left", ArrowRight: "right", Right: "right", d: "right", ArrowUp: "up", Up: "up", w: "up",
+  ArrowDown: "down", Down: "down", s: "down", " ": "drop", Spacebar: "drop", Enter: "drop" };
+const keyOf = (e) => KEYS[e.code] || KEYS2[e.key] || KEYS2[(e.key || "").toLowerCase()];
+// only a text box the player can actually see (the nickname box) keeps the keys; a hidden one that kept focus doesn't
+const typing = (t) => t && /INPUT|TEXTAREA|SELECT/.test(t.tagName) && t.offsetParent !== null && !t.closest("[hidden]");
 window.addEventListener("keydown", (e) => {
-  const k = KEYS[e.code]; if (!k) return;
-  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  const k = keyOf(e); if (!k) return;
+  if (typing(e.target)) return;
   if (e.target && e.target.tagName === "A" && e.code === "Enter") return;
   e.preventDefault();
   if (k === "drop") {
@@ -977,7 +985,7 @@ window.addEventListener("keydown", (e) => {
   if (!held[k].key && !e.repeat) nudge(k);
   held[k].key = true; syncInput();
 });
-window.addEventListener("keyup", (e) => { const k = KEYS[e.code]; if (!k) return; e.preventDefault(); if (k !== "drop") { held[k].key = false; syncInput(); } });
+window.addEventListener("keyup", (e) => { const k = keyOf(e); if (!k) return; e.preventDefault(); if (k !== "drop") { held[k].key = false; syncInput(); } });
 window.addEventListener("blur", releaseAll);
 function holdButton(btn, k) {
   const up = () => { held[k].btn = false; syncInput(); };
