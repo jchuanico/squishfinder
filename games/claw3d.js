@@ -501,6 +501,7 @@ function startGame() {
   game.tokens = START_TOKENS; game.caught = 0; game.pts = 0; game.got = []; game.newBest = false; game.sent = false;
   store.plays++; save("sf_claw3d", store);
   track({ ev: "claw_play" });
+  getTicket();
   el.title.hidden = true; el.over.hidden = true;
   // drop focus from the hidden overlay (Safari keeps it on the nickname box after a click), so arrows/WASD reach the game
   try { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); } catch (e) {}
@@ -798,6 +799,15 @@ function renderBoard(top, mine) {
     li.append(nm, pt); el.board.appendChild(li);
   });
 }
+// one leaderboard save per game: the server hands out a one-time ticket when a game starts and only accepts a score
+// with an unused ticket (so pressing Save again, or re-sending the request, can't add more entries)
+function getTicket() {
+  game.ticket = null;
+  const url = window.CONFIG && window.CONFIG.voteEndpoint; if (!url) return Promise.resolve(null);
+  const want = game; // the game object is reused; tag the request with this start's play count
+  const play = store.plays;
+  return fetch(url + "?game=1&t=" + Date.now()).then((r) => r.json()).then((d) => { if (store.plays === play && d && d.t) want.ticket = d.t; return want.ticket; }).catch(() => null);
+}
 function loadBoard(mine) {
   const url = window.CONFIG && window.CONFIG.voteEndpoint; if (!url) return;
   fetch(url + "?board=1&t=" + Date.now()).then((r) => r.json()).then((d) => renderBoard(d.top, mine)).catch(() => { el.boardSub.textContent = "Couldn't load the leaderboard right now."; });
@@ -815,8 +825,15 @@ el.nameForm.addEventListener("submit", (e) => {
   el.nameIn.value = name;
   if (!name) { el.nameMsg.textContent = "Type a nickname first (letters and numbers)."; return; }
   if (badName(name)) { el.nameMsg.textContent = "Please pick a different nickname."; return; }
+  if (!game.ticket) {
+    // the ticket request may have failed (offline); try once more, then ask them to retry
+    el.nameMsg.textContent = "Connecting to the leaderboard…";
+    getTicket().then((t) => { el.nameMsg.textContent = t ? "Ready! Press Save again." : "Couldn't reach the leaderboard. Check your internet and try again."; });
+    return;
+  }
   game.sent = true; save("sf_claw3d_name", name);
-  track({ board: { name, pts: game.pts, caught: game.caught } });
+  const ticket = game.ticket; game.ticket = null; // used up: this game can't save again
+  track({ board: { name, pts: game.pts, caught: game.caught, t: ticket } });
   track({ ev: "claw_board" });
   el.nameForm.hidden = true;
   el.nameMsg.textContent = "Saved! Check the leaderboard below the machine.";
