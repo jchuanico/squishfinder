@@ -86,7 +86,8 @@ const $ = (id) => document.getElementById(id);
 const el = {
   canvas: $("game"), stage: $("stage"), machine: $("machine"), pip: $("pip"), loading: $("loading"), toast: $("toast"),
   title: $("title"), over: $("over"), overText: $("overText"), overGot: $("overGot"), play: $("playBtn"), again: $("againBtn"),
-  tokens: $("tokens"), caught: $("caught"), timer: $("timer"),
+  tokens: $("tokens"), caught: $("caught"), pts: $("pts"), timer: $("timer"),
+  nameForm: $("nameForm"), nameIn: $("nameIn"), nameMsg: $("nameMsg"), board: $("board"), boardSub: $("boardSub"),
   left: $("leftBtn"), right: $("rightBtn"), up: $("upBtn"), down: $("downBtn"), drop: $("dropBtn"),
   music: $("musicBtn"), sfx: $("sfxBtn"), pipBtn: $("pipBtn"), gfx: $("gfxBtn"), shelfGrid: $("shelfGrid"), shelfSub: $("shelfSub")
 };
@@ -464,10 +465,14 @@ function makeGold(sq) {
   sq.sparkle = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkleTex, transparent: true, depthWrite: false }));
   sq.sparkle.scale.set(0.22, 0.22, 1); scene.add(sq.sparkle);
 }
+// keep GOLD_COUNT sparkly squishes in the bin (each one caught wins 2 bonus tokens, so games last longer)
+const GOLD_COUNT = 3;
 function ensureGold() {
-  if (squishes.some((q) => q.gold)) return;
-  const top = squishes.filter((q) => !(q.body.position.x < CHX && q.body.position.z > CHZ)).sort((a, b) => b.body.position.y - a.body.position.y).slice(0, 8);
-  if (top.length) makeGold(top[Math.floor(Math.random() * top.length)]);
+  let have = squishes.filter((q) => q.gold).length;
+  if (have >= GOLD_COUNT) return;
+  const top = squishes.filter((q) => !q.gold && !(q.body.position.x < CHX && q.body.position.z > CHZ))
+    .sort((a, b) => b.body.position.y - a.body.position.y).slice(0, 10);
+  while (have < GOLD_COUNT && top.length) { makeGold(top.splice(Math.floor(Math.random() * top.length), 1)[0]); have++; }
 }
 // spawn in non-overlapping cells, layer by layer (overlapping spawns explode in a physics engine)
 const CELLS = [];
@@ -483,7 +488,13 @@ function spawnRain(n, high) {
 
 /* ================= game state ================= */
 const claw = { x: HOME.x, y: TOP_Y, z: HOME.z, vx: 0, vz: 0, state: "loading", t: 0, timer: TURN_TIME, lastTick: 99, carrying: null, said: {} };
-const game = { tokens: START_TOKENS, caught: 0, got: [], newBest: false, flash: 0 };
+const game = { tokens: START_TOKENS, caught: 0, pts: 0, got: [], newBest: false, flash: 0, sent: false };
+// points per catch: 10 per difficulty star (10/20/30), doubled for a sparkly golden squish
+const pointsFor = (q) => 10 * starsFor(q.s) * (q.gold ? 2 : 1);
+function track(ev) {
+  const url = window.CONFIG && window.CONFIG.voteEndpoint; if (!url) return;
+  try { fetch(url, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain" }, body: JSON.stringify(ev) }).catch(() => {}); } catch (e) {}
+}
 const input = { left: false, right: false, up: false, down: false, target: null };
 let dragId = null;
 let contactInfo = { hub: false, support: new Set(), touch: new Map() };
@@ -491,14 +502,16 @@ let contactInfo = { hub: false, support: new Set(), touch: new Map() };
 function startGame() {
   if (claw.state === "loading") return;
   Sound.init(); Sound.musicStart(); Sound.coin();
-  game.tokens = START_TOKENS; game.caught = 0; game.got = []; game.newBest = false;
+  game.tokens = START_TOKENS; game.caught = 0; game.pts = 0; game.got = []; game.newBest = false; game.sent = false;
   store.plays++; save("sf_claw3d", store);
+  track({ ev: "claw_play" });
   el.title.hidden = true; el.over.hidden = true;
   if (squishes.length < REFILL_BELOW) refill();
   ensureGold();
   nextTurn();
 }
 function nextTurn() {
+  ensureGold();
   claw.state = "ready"; claw.timer = TURN_TIME; claw.lastTick = 99; claw.carrying = null; claw.said = {};
   arms.forEach((a) => { a.grip = T.grip * rnd(1 - T.spread, 1 + T.spread); });
   setArms(IDLE, 40, 3);
@@ -731,14 +744,16 @@ function onCatch(q) {
   const s = q.s, isNew = !store.shelf[s.id];
   store.shelf[s.id] = (store.shelf[s.id] || 0) + 1;
   if (q.gold) store.gold[s.id] = true;
-  game.caught++; game.got.push({ s, gold: q.gold });
+  const pts = pointsFor(q);
+  game.caught++; game.pts += pts; game.got.push({ s, gold: q.gold });
   const bonus = (isNew ? 1 : 0) + (q.gold ? 2 : 0);
   game.tokens += bonus;
-  if (game.caught > store.best) { store.best = game.caught; game.newBest = true; }
+  if (game.pts > (store.bestPts || 0)) { store.bestPts = game.pts; game.newBest = true; }
+  if (game.caught > store.best) store.best = game.caught;
   save("sf_claw3d", store);
   Sound.win(q.gold); if (bonus) setTimeout(() => Sound.bonus(), 650);
   game.flash = q.gold ? 2.4 : 1.6;
-  pop(q.gold ? "GOLDEN!" : "Caught!", { x: HOME.x, y: 0.5, z: HOME.z }, q.gold ? "#ffd166" : "#7dffb0");
+  pop((q.gold ? "GOLDEN! " : "Caught! ") + "+" + pts, { x: HOME.x, y: 0.5, z: HOME.z }, q.gold ? "#ffd166" : "#7dffb0");
   showToast(s, isNew, q.gold, bonus);
   renderShelf(); updatePad();
 }
@@ -746,11 +761,72 @@ function gameOver() {
   claw.state = "over"; Sound.over(); Sound.motor(0, 1);
   const n = game.caught;
   el.overText.innerHTML = n === 0 ? "No squishes this time. Aim for the middle, check the side view, and try again!" :
-    "You caught <b>" + n + "</b> squish" + (n === 1 ? "" : "es") + "!" + (game.newBest ? " 🏆 New best!" : " Best: " + store.best + ".");
+    "You caught <b>" + n + "</b> squish" + (n === 1 ? "" : "es") + " for <b>" + game.pts + "</b> points!" +
+    (game.newBest ? " 🏆 New best!" : " Best: " + (store.bestPts || 0) + ".");
   el.overGot.innerHTML = game.got.map((g) => window.squishSVG(g.s, "happy")).join("");
+  // leaderboard entry: only for a real score; name is plain text (cleaned + checked here and again on the server)
+  el.nameForm.hidden = !(game.pts > 0);
+  el.nameMsg.textContent = "";
+  el.nameIn.value = load("sf_claw3d_name", "");
   el.over.hidden = false; updatePad();
-  setTimeout(() => { try { el.again.focus({ preventScroll: true }); } catch (e) {} }, 50);
+  track({ ev: "claw_over" });
+  setTimeout(() => { try { (game.pts > 0 ? el.nameIn : el.again).focus({ preventScroll: true }); } catch (e) {} }, 50);
 }
+
+/* ================= leaderboard =================
+   Names: letters, numbers and spaces only, max 10, no bad words (same rules as the server, which has the final say). */
+const BAD_SUB = ["fuck","fuk","fck","fvck","phuck","shit","cunt","bitch","whore","slut","pusy","penis","vagina","porn","nazi",
+  "hitler","retard","twat","wank","bastard","boob","tits","dildo","jiz","horny","sexy","niga","niger","nigr","fagot","molest",
+  "suicide","orgasm","nude","naked","milf","cocaine","kkk","killyou","killurself","killyourself","stfu","wtf","omfg","bulshit",
+  "ashole","dumbas","jackas","motherf","bdsm","hentai","xxx","boner","sperm","testicle","scrotum","clit"];
+const BAD_WORD = ["ass","as","arse","cum","fag","sex","tit","rape","kys","damn","hel","crap","pis","poo","but","hoe","die","kil",
+  "hate","stupid","idiot","dumb","loser","ugly","fat","dick","dik","cock","cok","pedo","anal","anus","semen","weed","fart","mf"];
+const LEET = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t", 8: "b", 9: "g" };
+function cleanName(s) {
+  return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 ]/g, "").replace(/\s+/g, " ").trim().slice(0, 10);
+}
+function badName(name) {
+  const n = name.toLowerCase().replace(/[0-9]/g, (d) => LEET[d] || d), joined = n.replace(/ /g, ""), squeezed = joined.replace(/(.)\1+/g, "$1");
+  if (BAD_SUB.some((w) => joined.includes(w) || squeezed.includes(w))) return true;
+  return n.split(" ").concat([joined]).map((w) => w.replace(/(.)\1+/g, "$1")).some((w) => BAD_WORD.includes(w) || BAD_WORD.includes(w.replace(/s$/, "")));
+}
+function renderBoard(top, mine) {
+  el.board.textContent = "";
+  if (!top || !top.length) { const li = document.createElement("li"); li.className = "empty"; li.textContent = "No scores yet. Be the first!"; el.board.appendChild(li); return; }
+  top.slice(0, 10).forEach((r, i) => {
+    const li = document.createElement("li"), nm = document.createElement("span"), pt = document.createElement("b");
+    nm.textContent = (i === 0 ? "🥇 " : i === 1 ? "🥈 " : i === 2 ? "🥉 " : (i + 1) + ". ") + r.n; // textContent: names are never HTML
+    pt.textContent = r.p + " pts · " + r.c + " 🧸";
+    if (mine && r.n === mine.n && r.p === mine.p) li.className = "me";
+    li.append(nm, pt); el.board.appendChild(li);
+  });
+}
+function loadBoard(mine) {
+  const url = window.CONFIG && window.CONFIG.voteEndpoint; if (!url) return;
+  fetch(url + "?board=1&t=" + Date.now()).then((r) => r.json()).then((d) => renderBoard(d.top, mine)).catch(() => { el.boardSub.textContent = "Couldn't load the leaderboard right now."; });
+}
+// strip anything that isn't a plain letter, number or space as it's typed (accents become plain letters)
+el.nameIn.addEventListener("input", () => {
+  const v = el.nameIn.value, c = v.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 ]/g, "").replace(/ {2,}/g, " ").slice(0, 10);
+  if (c !== v) el.nameIn.value = c;
+  el.nameMsg.textContent = "";
+});
+el.nameForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (game.sent || !(game.pts > 0)) return;
+  const name = cleanName(el.nameIn.value);
+  el.nameIn.value = name;
+  if (!name) { el.nameMsg.textContent = "Type a nickname first (letters and numbers)."; return; }
+  if (badName(name)) { el.nameMsg.textContent = "Please pick a different nickname."; return; }
+  game.sent = true; save("sf_claw3d_name", name);
+  track({ board: { name, pts: game.pts, caught: game.caught } });
+  track({ ev: "claw_board" });
+  el.nameForm.hidden = true;
+  el.nameMsg.textContent = "Saved! Check the leaderboard below the machine.";
+  const mine = { n: name, p: game.pts };
+  setTimeout(() => loadBoard(mine), 2500);
+  setTimeout(() => { try { el.again.focus({ preventScroll: true }); } catch (x) {} }, 50);
+});
 
 /* ================= rendering ================= */
 let W = 1, H = 1;
@@ -831,7 +907,7 @@ function render(time) {
     renderer.setScissorTest(false);
   }
   // HUD
-  setText(el.tokens, game.tokens); setText(el.caught, game.caught);
+  setText(el.tokens, game.tokens); setText(el.caught, game.caught); setText(el.pts, game.pts);
   const tsec = Math.max(0, Math.ceil(claw.timer));
   setText(el.timer, claw.state === "ready" ? "⏱ " + tsec : "⏱ –");
   el.timer.classList.toggle("low", claw.state === "ready" && tsec <= 5);
@@ -982,8 +1058,9 @@ function showToast(s, isNew, gold, bonus) {
 }
 function renderShelf() {
   const have = SQ.filter((s) => store.shelf[s.id]).length;
-  el.shelfSub.textContent = have === SQ.length ? "You caught all 24! 🏆 Best game: " + store.best + "." :
-    have + " of " + SQ.length + " caught" + (store.best ? ". Best game: " + store.best + "." : ". Catch them all!") + " ★ = how tricky to grab.";
+  const bestTxt = store.bestPts ? "Best game: " + store.bestPts + " pts." : store.best ? "Best game: " + store.best + " caught." : "";
+  el.shelfSub.textContent = have === SQ.length ? "You caught all 24! 🏆 " + bestTxt :
+    have + " of " + SQ.length + " caught" + (bestTxt ? ". " + bestTxt : ". Catch them all!") + " ★ = how tricky to grab (10 pts per ★).";
   el.shelfGrid.innerHTML = SQ.map((s) => {
     const n = store.shelf[s.id] || 0, st = "<em>" + starStr(starsFor(s)) + "</em>";
     if (!n) return '<div class="cell no">' + window.squishSVG(s, "open") + "???" + st + "</div>";
@@ -1001,7 +1078,7 @@ function calibrateMotor() {
   MOTOR_SIGN = armAngle(a) > before ? 1 : -1;
 }
 (async function boot() {
-  resize(); renderShelf(); updatePad();
+  resize(); renderShelf(); updatePad(); loadBoard();
   try { if (document.fonts) await document.fonts.load("800 40px 'Baloo 2'"); } catch (e) {}
   await makeLooks();
   calibrateMotor();
@@ -1017,7 +1094,7 @@ function calibrateMotor() {
 /* hooks for automated tests */
 window.__claw3d = {
   claw, game, arms, store, T, input, squishes: () => squishes, world, contact: () => contactInfo,
-  start: startGame, drop: doDrop, nearestUnder, armAngle, profile, starsFor, setStars: (s) => { STARS = s; renderShelf(); },
+  start: startGame, drop: doDrop, over: gameOver, onCatch, nearestUnder, armAngle, profile, starsFor, setStars: (s) => { STARS = s; renderShelf(); },
   setXZ: (x, z) => { claw.x = clamp(x, LIM.x0, LIM.x1); claw.z = clamp(z, LIM.z0, LIM.z1); claw.vx = claw.vz = 0; },
   sim: (sec) => { const n = Math.round(sec / STEP); for (let i = 0; i < n; i++) tick(); },
   resetPile: () => { squishes.slice().forEach(removeSquish); spawnRain(BIN_COUNT, false); for (let i = 0; i < 360; i++) tick(); ensureGold(); },
