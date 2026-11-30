@@ -465,14 +465,10 @@ function makeGold(sq) {
   sq.sparkle = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkleTex, transparent: true, depthWrite: false }));
   sq.sparkle.scale.set(0.22, 0.22, 1); scene.add(sq.sparkle);
 }
-// keep GOLD_COUNT sparkly squishes in the bin (each one caught wins 2 bonus tokens, so games last longer)
-const GOLD_COUNT = 3;
 function ensureGold() {
-  let have = squishes.filter((q) => q.gold).length;
-  if (have >= GOLD_COUNT) return;
-  const top = squishes.filter((q) => !q.gold && !(q.body.position.x < CHX && q.body.position.z > CHZ))
-    .sort((a, b) => b.body.position.y - a.body.position.y).slice(0, 10);
-  while (have < GOLD_COUNT && top.length) { makeGold(top.splice(Math.floor(Math.random() * top.length), 1)[0]); have++; }
+  if (squishes.some((q) => q.gold)) return;
+  const top = squishes.filter((q) => !(q.body.position.x < CHX && q.body.position.z > CHZ)).sort((a, b) => b.body.position.y - a.body.position.y).slice(0, 8);
+  if (top.length) makeGold(top[Math.floor(Math.random() * top.length)]);
 }
 // spawn in non-overlapping cells, layer by layer (overlapping spawns explode in a physics engine)
 const CELLS = [];
@@ -513,7 +509,6 @@ function startGame() {
   nextTurn();
 }
 function nextTurn() {
-  ensureGold();
   claw.state = "ready"; claw.timer = TURN_TIME; claw.lastTick = 99; claw.carrying = null; claw.said = {};
   arms.forEach((a) => { a.grip = T.grip * rnd(1 - T.spread, 1 + T.spread); });
   setArms(IDLE, 40, 3);
