@@ -169,6 +169,9 @@ p.sub{color:var(--soft);font-size:1.15rem;margin:.2em 0 1em}
 .claw-card .claw-txt b{font-size:1.08rem;color:#ffe3ef}
 .claw-card .claw-go{margin-left:auto;flex:none;font-weight:800;background:#ff5c97;color:#fff;border-radius:999px;padding:6px 18px;box-shadow:0 3px 0 #b23d6d}
 .claw-card:hover .claw-go{filter:brightness(1.08)}
+.claw-card + .claw-card{margin-top:-14px}
+.map-card{background:linear-gradient(135deg,#1f5f86,#2f9fb0)}.map-card .claw-txt{color:#dff6fb}.map-card .claw-txt b{color:#fff}
+.map-card .claw-go{white-space:nowrap}
 
 /* home footer: meet the squishes */
 .meet{margin:0 auto 26px}
