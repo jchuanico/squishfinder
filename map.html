@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squish Domination: The Squishmallow World Map | Squish Finder</title>
+<meta name="description" content="Squish Domination: the world is split between 24 Squishmallows. Every time someone picks a squish in the Squish Finder quiz, its territory on the map grows. Which squish rules the world?">
+<link rel="canonical" href="https://squishfinder.ca/map">
+<meta name="theme-color" content="#ff7fae">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Squish Finder">
+<meta property="og:title" content="Squish Domination 🗺️ Which Squishmallow rules the world?">
+<meta property="og:description" content="The world is split between 24 squishes. Every quiz pick grows that squish's territory.">
+<meta property="og:url" content="https://squishfinder.ca/map">
+<meta property="og:image" content="https://squishfinder.ca/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Squish Domination: The Squishmallow World Map","description":"The world is split between 24 Squishmallows. Every time someone picks a squish in the Squish Finder quiz, its territory on the map grows.","url":"https://squishfinder.ca/map","isAccessibleForFree":true,"publisher":{"@type":"Organization","name":"Squish Finder","url":"https://squishfinder.ca/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Squish Finder","item":"https://squishfinder.ca/"},{"@type":"ListItem","position":2,"name":"Squish Domination","item":"https://squishfinder.ca/map"}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="squishes/page.css">
+<style>
+.hero{text-align:center;margin:6px 0 10px}.hero h1{font-size:clamp(1.9rem,6vw,2.8rem);margin:.15em 0}.hero .sub{max-width:640px;margin:0 auto;line-height:1.5}
+.mapcard{background:#fff;border-radius:24px;padding:10px;box-shadow:var(--shadow)}
+#mapwrap{position:relative;width:100%;aspect-ratio:2.05/1;border-radius:16px;overflow:hidden;touch-action:manipulation}
+#mapwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#mapterr{opacity:0;transition:opacity .6s}#mapwrap.ready #mapterr{opacity:1}
+#mappins{position:absolute;inset:0;pointer-events:none}
+.pin{position:absolute;transform:translate(-50%,-62%);padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;
+  transition:left 1.2s ease,top 1.2s ease,width 1.2s ease,height 1.2s ease;filter:drop-shadow(0 2px 2px rgba(60,40,80,.35))}
+.pin svg{width:100%;height:100%;display:block}
+.pin.hl{z-index:2;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translate(-50%,-75%)}}
+#maptip{position:absolute;z-index:5;background:#fff;border-radius:12px;padding:6px 10px;box-shadow:0 4px 14px rgba(60,40,80,.25);pointer-events:none;
+  font-size:.9rem;line-height:1.25;white-space:nowrap}#maptip b{display:block}#maptip span{color:var(--soft);font-size:.8rem}
+#mapstatus{text-align:center;margin:10px 0 2px;font-weight:700;min-height:1.4em}
+.cta-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0 6px}
+#maplegend{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+#maplegend li{display:flex;align-items:center;gap:8px;background:#fff;border-radius:16px;padding:6px 10px;box-shadow:var(--shadow)}
+#maplegend li.hl{outline:3px solid var(--pink)}
+#maplegend svg{width:42px;height:42px;flex:none}
+#maplegend .rk{font-weight:800;color:var(--soft);width:1.4em;text-align:right;flex:none}
+#maplegend .nm{flex:1;min-width:0}#maplegend .nm b{display:block;font-size:.92rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#maplegend .nm i{display:block;height:8px;border-radius:5px;margin-top:3px;min-width:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+#maplegend .pct{font-weight:800;text-align:right;flex:none;line-height:1.1}#maplegend .pct small{display:block;font-weight:500;color:var(--soft);font-size:.75rem}
+.how{max-width:720px;margin:22px auto 0;line-height:1.55}.how h2{text-align:center}
+@media (max-width:600px){.mapcard{padding:4px;border-radius:16px}#mapwrap{border-radius:12px}}
+</style>
+</head>
+<body>
+<header class="top"><a class="logo" href="/">🧸 Squish Finder</a><div class="top-actions"><a class="chip" href="/squishes/">All squishes</a><a class="chip" href="/?from=map">✨ Quiz</a></div></header>
+<main class="page">
+<section class="hero">
+<h1>🗺️ Squish Domination</h1>
+<p class="sub">The whole world is split between 24 squishes. Every time someone picks a squish in the quiz, <b>its territory grows</b>. Which squish will rule the world?</p>
+</section>
+<div class="mapcard">
+<div id="mapwrap" role="img" aria-label="World map divided into 24 coloured squish territories">
+<canvas id="mapbase"></canvas><canvas id="mapterr"></canvas><canvas id="mapcoast"></canvas>
+<div id="mappins"></div><div id="maptip" hidden></div>
+</div>
+</div>
+<p id="mapstatus" aria-live="polite">Drawing the world…</p>
+<div class="cta-row"><a class="btn" href="/?from=map">✨ Take the quiz to grow your squish</a><a class="btn alt" href="/games/?from=map">🕹️ Play Dream Catcher</a></div>
+<h2 class="center" style="margin-top:18px">Who rules the most land?</h2>
+<ol id="maplegend"></ol>
+<section class="how">
+<h2>How Squish Domination works</h2>
+<p>Each squish starts with a home somewhere on Earth: Leonard the Lion in Africa, Gordon the Shark in Australia, Archie the Axolotl in Mexico, and so on. When you finish the <a href="/">Squish Finder quiz</a> and tap your favourite, that squish gets one more pick, and its territory spreads out from its home into its neighbours' land.</p>
+<p>The map is a real, accurate map of the world drawn with an equal-area projection, so a territory that looks twice as big really is twice as much land. Antarctica is too icy for squishes, so nobody owns it. Picks are counted anonymously: no names, no cookies.</p>
+</section>
+</main>
+<footer class="foot"><p>We count visits and quiz picks anonymously (no cookies, no personal data).</p><p>Map data: Natural Earth (public domain). Fan-made site. Not affiliated with or endorsed by Jazwares or Squishmallows. Illustrations are original fan art.</p></footer>
+<script src="data.js"></script>
+<script src="squishes/page.js"></script>
+<script src="games/squish-art.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="map.js"></script>
+</body>
+</html>
