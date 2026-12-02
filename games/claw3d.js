@@ -1278,7 +1278,10 @@ window.__claw3d = {
   setXZ: (x, z) => { claw.x = clamp(x, LIM.x0, LIM.x1); claw.z = clamp(z, LIM.z0, LIM.z1); claw.vx = claw.vz = 0; },
   sim: (sec) => { const n = Math.round(sec / STEP); for (let i = 0; i < n; i++) tick(); },
   resetPile: () => { squishes.slice().forEach(removeSquish); spawnRain(BIN_COUNT, false); for (let i = 0; i < 360; i++) tick(); ensureGold(); },
-  pause: (v) => { simOn = !v; }, getGrip: () => grip, armCMs, cam, fitCamera, freezeCam: (v) => { camFrozen = v; }, addSquish, removeSquish, motorSign: () => MOTOR_SIGN, LIM, HOME,
+  pause: (v) => { simOn = !v; },
+  // video capture: hold(true) stops the live loop, then step with sim() and draw a frame with renderAt(t)
+  hold: (v) => { if (v) running = false; else if (!running) { running = true; last = 0; requestAnimationFrame(frame); } },
+  renderAt: (t) => render(t), canvas: el.canvas, getGrip: () => grip, armCMs, cam, fitCamera, freezeCam: (v) => { camFrozen = v; }, addSquish, removeSquish, motorSign: () => MOTOR_SIGN, LIM, HOME,
   // GPU cost check: renders n frames back to back and waits for the GPU, returns ms per frame
   gpuMs: (n) => { const gl = renderer.getContext(), px = new Uint8Array(4); n = n || 20; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
     const t0 = performance.now(); for (let i = 0; i < n; i++) render(performance.now() / 1000); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - t0) / n; }
