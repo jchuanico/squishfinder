@@ -255,7 +255,7 @@
 
   var pickP = fetchPicks();
   Promise.all([
-    fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-50m.json").then(function (r) { return r.json(); }),
+    fetch("https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-50m.json", { integrity: "sha384-c0VeCJd1wVbV5WQZNjf1hcMqPr9QXweEArnbdgS1k75TBNjta2M/NddyAulA/Glb" }).then(function (r) { return r.json(); }),
     new Promise(function (r) { setTimeout(r, 30); })
   ]).then(function (res) {
     var land = topojson.feature(res[0], res[0].objects.land);
