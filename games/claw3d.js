@@ -966,11 +966,11 @@ function getTicket() {
   const url = window.CONFIG && window.CONFIG.voteEndpoint; if (!url) return Promise.resolve(null);
   const want = game; // the game object is reused; tag the request with this start's play count
   const play = store.plays;
-  return fetch(url + "?game=1&t=" + Date.now()).then((r) => r.json()).then((d) => { if (store.plays === play && d && d.t) want.ticket = d.t; return want.ticket; }).catch(() => null);
+  return sfJSON(url + "?game=1&t=" + Date.now()).then((d) => { if (store.plays === play && d && d.t) want.ticket = d.t; return want.ticket; }).catch(() => null);
 }
 function loadBoard(mine) {
   const url = window.CONFIG && window.CONFIG.voteEndpoint; if (!url) return;
-  fetch(url + "?board=1&t=" + Date.now()).then((r) => r.json()).then((d) => renderBoard(d.top, mine)).catch(() => { el.boardSub.textContent = "Couldn't load the leaderboard right now."; });
+  sfJSON(url + "?board=1&t=" + Date.now()).then((d) => renderBoard(d.top, mine)).catch(() => { el.boardSub.textContent = "Couldn't load the leaderboard right now."; });
 }
 // strip anything that isn't a plain letter, number or space as it's typed (accents become plain letters)
 el.nameIn.addEventListener("input", () => {

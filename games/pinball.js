@@ -525,13 +525,13 @@
   }
   function loadBoard(mine) {
     var url = window.CONFIG && window.CONFIG.voteEndpoint; if (!url) return;
-    fetch(url + "?pboard=1&t=" + Date.now()).then(function (r) { return r.json(); }).then(function (d) { renderBoard(d.top, mine); })
+    sfJSON(url + "?pboard=1&t=" + Date.now()).then(function (d) { renderBoard(d.top, mine); })
       .catch(function () { $("boardSub").textContent = "Couldn't load the leaderboard right now."; });
   }
   function getTicket() {
     var g = game; if (g) g.ticket = null;
     var url = window.CONFIG && window.CONFIG.voteEndpoint; if (!url || !g) return Promise.resolve(null);
-    return fetch(url + "?game=1&t=" + Date.now()).then(function (r) { return r.json(); }).then(function (d) { if (d && d.t && game === g) g.ticket = d.t; return g.ticket; }).catch(function () { return null; });
+    return sfJSON(url + "?game=1&t=" + Date.now()).then(function (d) { if (d && d.t && game === g) g.ticket = d.t; return g.ticket; }).catch(function () { return null; });
   }
   $("nameIn").addEventListener("input", function () {
     var v = this.value, c = v.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 ]/g, "").replace(/ {2,}/g, " ").slice(0, 10);
