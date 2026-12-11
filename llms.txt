@@ -10,7 +10,8 @@ Updated: 2026-11-17
 - [Gift quiz](https://squishfinder.ca/?gift=1): starts the quiz in gift mode
 - [Squishmallow Gift Guide 2026](https://squishfinder.ca/squishmallow-gift-guide): gift picks by personality, favorite color and interest, plus which size to buy
 - [Free Squishmallow Coloring Pages](https://squishfinder.ca/squishmallow-coloring-pages): 24 free printable colouring sheets of the fan-drawn squishes, one per page
-- [Dream Catcher: 3D Squishmallow Claw Game](https://squishfinder.ca/games/): free browser claw machine; grab squishes, find sparkly golden ones, fill your shelf and beat the leaderboard
+- [Squish Arcade](https://squishfinder.ca/games/): all free Squish Finder browser games on one page, with each game's global top score
+- [Dream Catcher: 3D Squishmallow Claw Game](https://squishfinder.ca/games/dream-catcher): free browser claw machine; grab squishes, find sparkly golden ones, fill your shelf and beat the leaderboard
 - [Squish Pickleball](https://squishfinder.ca/games/pickleball): free browser doubles pickleball; team up with a favourite Squishmallow-style plush against two random squishes on 9 themed courts, Easy/Medium/Hard, real rules (kitchen, two-bounce rule, side-out scoring)
 - [Squish Pinball](https://squishfinder.ca/games/pinball): free browser pinball where every ball is a Squishmallow-style plush; skill shot, multiball, jackpots and hugs
 - [Squish Domination: Squishmallow World Map](https://squishfinder.ca/map): an accurate world map split between the 24 squishes; every quiz pick grows that squish's territory
