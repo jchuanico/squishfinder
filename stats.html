@@ -24,6 +24,19 @@
   .bar{height:10px;background:linear-gradient(90deg,var(--pink),var(--purple));border-radius:99px;min-width:2px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media(max-width:640px){.grid2{grid-template-columns:1fr}}
   .note{color:var(--soft);font-size:.85rem}
+  .chart{background:var(--card);border-radius:18px;padding:10px 12px 8px;box-shadow:0 3px 0 var(--line);margin-top:12px;position:relative}
+  .chart h2{margin:.1em 0 .2em}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.88rem;margin:0 0 4px;padding:0;list-style:none}
+  .legend li{display:flex;align-items:center;gap:6px}
+  .legend i{display:inline-block;width:14px;height:3px;border-radius:2px}
+  #trend{display:block;width:100%;height:auto;touch-action:pan-y}
+  #trend text{font-family:"Baloo 2",system-ui,sans-serif;font-size:12px;fill:var(--soft)}
+  .tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:.85rem;
+    box-shadow:0 6px 18px rgba(74,59,92,.16);min-width:150px;display:none;z-index:2}
+  .tip b{display:block;margin-bottom:2px}
+  .tip div{display:flex;align-items:center;gap:6px;justify-content:space-between}
+  .tip div span{display:flex;align-items:center;gap:6px}
+  .tip i{display:inline-block;width:10px;height:3px;border-radius:2px}
 </style>
 </head>
 <body>
@@ -32,6 +45,13 @@
   <p class="note" id="status">Loading…</p>
   <div class="tabs" id="tabs"></div>
   <div class="tiles" id="tiles"></div>
+  <section class="chart" aria-labelledby="trendTitle">
+    <h2 id="trendTitle">Trend</h2>
+    <ul class="legend" id="legend"></ul>
+    <svg id="trend" viewBox="0 0 860 300" role="img" aria-labelledby="trendTitle"></svg>
+    <div class="tip" id="tip"></div>
+    <p class="note" id="trendNote"></p>
+  </section>
   <div class="grid2">
     <section><h2>Where visitors came from</h2><table id="src"></table></section>
     <section><h2>Buy clicks by store</h2><table id="stores"></table></section>
@@ -47,7 +67,7 @@
 <script>
 (function () {
   var names = {}; SQUISHES.forEach(function (s) { names[s.id] = s.name; });
-  var data = {}, range = 7;
+  var data = {}, hours = {}, range = 7;
   function sum(keys) {
     var out = {}, days = Object.keys(data).sort().reverse().slice(0, range);
     days.forEach(function (d) { var o = data[d]; for (var k in o) out[k] = (out[k] || 0) + o[k]; });
@@ -81,17 +101,107 @@
       (days.length ? days.map(function (d) { var o = data[d]; return "<tr><td>" + d + "</td><td class='n'>" + (o.visit || 0) + "</td><td class='n'>" + (o.start || 0) + "</td><td class='n'>" + (o.done || 0) + "</td><td class='n'>" + ((o.buy_ca || 0) + (o.buy_com || 0)) + "</td></tr>"; }).join("")
         : "<tr><td colspan=5 class='note'>Nothing yet</td></tr>");
   }
+  /* ---------- trend line chart: Today = by hour, 7 / 30 days = by day, 90 days = by week ---------- */
+  var SERIES = [ // fixed categorical order (validated palette, light mode on white): colour follows the measure, never its rank
+    { k: "visit", name: "Visits", col: "#257de0", get: function (o) { return o.visit || 0; } },
+    { k: "start", name: "Quiz starts", col: "#f47230", get: function (o) { return o.start || 0; } },
+    { k: "done", name: "Quiz finished", col: "#00b894", get: function (o) { return o.done || 0; } },
+    { k: "buy", name: "Buy clicks", col: "#f2a600", get: function (o) { return (o.buy_ca || 0) + (o.buy_com || 0); } },
+    { k: "games", name: "Games played", col: "#ee7fac", get: function (o) { return (o.claw_play || 0) + (o.pin_play || 0) + (o.pickle_play || 0); } }
+  ];
+  var MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  function torontoDay(d) { return d.toLocaleDateString("en-CA", { timeZone: "America/Toronto" }); }
+  function shortDay(k) { var p = k.split("-"); return MON[+p[1] - 1] + " " + (+p[2]); }
+  function buckets() { // -> [{label, tip, vals:[per series]}]
+    var out = [], now = new Date();
+    if (range === 1) {
+      var today = torontoDay(now), h = hours[today] || {}, hr = +now.toLocaleString("en-US", { timeZone: "America/Toronto", hour: "2-digit", hour12: false }) % 24;
+      for (var i = 0; i <= hr; i++) {
+        var key = (i < 10 ? "0" : "") + i, o = h[key] || {}, ampm = (i % 12 || 12) + (i < 12 ? " am" : " pm");
+        out.push({ label: ampm, tip: "Today, " + ampm, vals: SERIES.map(function (s) { return s.get(o); }) });
+      }
+      return out;
+    }
+    var days = [];
+    for (var d = range - 1; d >= 0; d--) days.push(torontoDay(new Date(now.getTime() - d * 86400000)));
+    if (range <= 30) return days.map(function (k) { var o = data[k] || {}; return { label: shortDay(k), tip: shortDay(k), vals: SERIES.map(function (s) { return s.get(o); }) }; });
+    for (var w = 0; w < days.length; w += 7) {
+      var chunk = days.slice(w, w + 7), vals = SERIES.map(function (s) { return chunk.reduce(function (a, k) { return a + s.get(data[k] || {}); }, 0); });
+      out.push({ label: shortDay(chunk[0]), tip: "Week of " + shortDay(chunk[0]) + (chunk.length < 7 ? " (" + chunk.length + " days)" : ""), vals: vals });
+    }
+    return out;
+  }
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var a in attrs) e.setAttribute(a, attrs[a]); if (parent) parent.appendChild(e); return e; }
+  function niceMax(v) { if (v <= 4) return 4; var p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+  var chartState = null;
+  function drawTrend() {
+    var B = buckets(), svg = document.getElementById("trend"); svg.textContent = "";
+    document.getElementById("trendTitle").textContent = range === 1 ? "Today, by hour" : range === 90 ? "Last 90 days, by week" : "Last " + range + " days, by day";
+    var W = Math.round(Math.max(300, Math.min(860, svg.parentNode.clientWidth - 24))), H = W < 520 ? 230 : 300, L = 40, R = 12, T = 10, Bm = 28, pw = W - L - R, ph = H - T - Bm;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var max = niceMax(Math.max.apply(null, [1].concat(B.map(function (b) { return Math.max.apply(null, b.vals); }))));
+    var x = function (i) { return L + (B.length < 2 ? pw / 2 : i * pw / (B.length - 1)); }, y = function (v) { return T + ph - v / max * ph; };
+    for (var g = 0; g <= 4; g++) { // recessive grid + y labels
+      var gv = max * g / 4, gy = y(gv);
+      el("line", { x1: L, x2: W - R, y1: gy, y2: gy, stroke: g ? "#f6e9f3" : "#e7d3e4", "stroke-width": 1 }, svg);
+      el("text", { x: L - 6, y: gy + 4, "text-anchor": "end" }, svg).textContent = Math.round(gv);
+    }
+    var every = Math.max(1, Math.ceil(B.length / (W < 520 ? 4 : 8)));
+    B.forEach(function (b, i) { if (i % every === 0 || i === B.length - 1 && B.length < 9) el("text", { x: x(i), y: H - 8, "text-anchor": i === 0 ? "start" : i === B.length - 1 ? "end" : "middle" }, svg).textContent = b.label; });
+    SERIES.forEach(function (s, si) {
+      var d = B.map(function (b, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(b.vals[si]).toFixed(1); }).join(" ");
+      el("path", { d: d, fill: "none", stroke: s.col, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+      if (B.length === 1) el("circle", { cx: x(0), cy: y(B[0].vals[si]), r: 4, fill: s.col, stroke: "#fff", "stroke-width": 2 }, svg);
+    });
+    var cross = el("line", { y1: T, y2: T + ph, stroke: "#bfa9c9", "stroke-width": 1, visibility: "hidden" }, svg);
+    var dots = SERIES.map(function (s) { return el("circle", { r: 4.5, fill: s.col, stroke: "#fff", "stroke-width": 2, visibility: "hidden" }, svg); });
+    el("rect", { x: L, y: T, width: pw, height: ph, fill: "transparent", id: "hit" }, svg);
+    chartState = { W: W, B: B, x: x, y: y, L: L, pw: pw, cross: cross, dots: dots };
+    var empty = B.every(function (b) { return b.vals.every(function (v) { return !v; }); });
+    document.getElementById("trendNote").textContent = range === 1 ? (empty ? "Nothing counted yet today. Hourly counts started on Dec 11, 2026." : "Toronto time. Hourly counts started on Dec 11, 2026.")
+      : range === 90 ? "Each point adds up one week (Toronto time). Hover or tap for the numbers." : "Toronto time. Hover or tap for the numbers.";
+  }
+  function showTip(evt) {
+    var st = chartState; if (!st || !st.B.length) return;
+    var svg = document.getElementById("trend"), r = svg.getBoundingClientRect(), sx = st.W / r.width;
+    var px = (evt.clientX - r.left) * sx, i = st.B.length < 2 ? 0 : Math.round((px - st.L) / st.pw * (st.B.length - 1));
+    i = Math.max(0, Math.min(st.B.length - 1, i));
+    var b = st.B[i], cx = st.x(i);
+    st.cross.setAttribute("x1", cx); st.cross.setAttribute("x2", cx); st.cross.setAttribute("visibility", "visible");
+    st.dots.forEach(function (d, si) { d.setAttribute("cx", cx); d.setAttribute("cy", st.y(b.vals[si])); d.setAttribute("visibility", "visible"); });
+    var tip = document.getElementById("tip"); tip.textContent = "";
+    var hd = document.createElement("b"); hd.textContent = b.tip; tip.appendChild(hd);
+    SERIES.forEach(function (s, si) {
+      var row = document.createElement("div"), nm = document.createElement("span"), sw = document.createElement("i"), v = document.createElement("strong");
+      sw.style.background = s.col; nm.appendChild(sw); nm.appendChild(document.createTextNode(s.name)); v.textContent = b.vals[si];
+      row.appendChild(nm); row.appendChild(v); tip.appendChild(row);
+    });
+    tip.style.display = "block";
+    var box = svg.parentNode.getBoundingClientRect(), left = evt.clientX - box.left + 14;
+    if (left + tip.offsetWidth > box.width - 6) left = evt.clientX - box.left - tip.offsetWidth - 14;
+    tip.style.left = Math.max(6, left) + "px"; tip.style.top = (r.top - box.top + 20) + "px";
+  }
+  function hideTip() {
+    document.getElementById("tip").style.display = "none";
+    if (chartState) { chartState.cross.setAttribute("visibility", "hidden"); chartState.dots.forEach(function (d) { d.setAttribute("visibility", "hidden"); }); }
+  }
+  document.getElementById("legend").innerHTML = SERIES.map(function (s) { return "<li><i style='background:" + s.col + "'></i>" + s.name + "</li>"; }).join("");
+  var tsvg = document.getElementById("trend");
+  var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { if (chartState) { hideTip(); drawTrend(); } }, 150); });
+  tsvg.addEventListener("pointermove", showTip); tsvg.addEventListener("pointerdown", showTip); tsvg.addEventListener("pointerleave", hideTip);
+
   var tabs = [[1, "Today"], [7, "7 days"], [30, "30 days"], [90, "90 days"]];
   document.getElementById("tabs").innerHTML = tabs.map(function (x) { return "<button data-r='" + x[0] + "'" + (x[0] === range ? " class='on'" : "") + ">" + x[1] + "</button>"; }).join("");
   document.getElementById("tabs").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return; range = +b.dataset.r;
-    [].forEach.call(this.children, function (c) { c.classList.toggle("on", c === b); }); draw();
+    [].forEach.call(this.children, function (c) { c.classList.toggle("on", c === b); }); draw(); hideTip(); drawTrend();
   });
   sfJSON(CONFIG.voteEndpoint + "?stats=1&days=90").then(function (j) {
-    data = j.days || {}; delete data.test;
+    data = j.days || {}; hours = j.hours || {}; delete data.test;
     Object.keys(data).forEach(function (d) { delete data[d].test; });
     document.getElementById("status").textContent = "Updated " + new Date().toLocaleString() + ". Refresh for the latest numbers.";
-    draw();
+    draw(); drawTrend();
   }).catch(function () { document.getElementById("status").textContent = "Couldn't load stats. Try refreshing."; });
 })();
 </script>
