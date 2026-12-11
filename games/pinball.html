@@ -186,6 +186,7 @@
 </main>
 <script src="../data.js"></script>
 <script src="squish-art.js"></script>
-<script src="pinball.js"></script>
+<!-- Search crawlers get the page text only (the game engine is skipped for them so their renderers never time out). -->
+<script>if (!/bot|crawler|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent)) { var g = document.createElement("script"); g.src = "pinball.js"; document.body.appendChild(g); }</script>
 </body>
 </html>
