@@ -75,6 +75,19 @@
   .backcard .bc-emoji{font-size:2.2rem}
   .backcard b{font-size:1.1rem;color:#d9568a}
   .backcard .bc-go{margin-left:auto;font-weight:800;background:var(--pink2);color:#fff;border-radius:999px;padding:4px 14px;white-space:nowrap}
+  .nameform{margin:6px 0 0;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .nameform label{font-weight:800;color:var(--ink);font-size:.95rem}
+  .nameform div{display:flex;gap:6px}
+  .nameform input{font:inherit;font-weight:700;font-size:1rem;width:9.5em;border:2px solid var(--purple);border-radius:999px;padding:5px 12px;background:#fff;color:#4a3b5c}
+  .nameform button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:5px 16px;background:var(--gold);color:#4a3b5c;cursor:pointer}
+  .nameform small{color:var(--soft);font-size:.72rem}
+  .namemsg{min-height:1em;margin:.2em 0!important;font-size:.85rem;color:var(--gold)!important}
+  .board{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+  .board li{display:flex;justify-content:space-between;gap:8px;background:var(--card);border-radius:12px;padding:5px 12px;font-weight:700;color:var(--ink)}
+  .board li b{color:var(--gold);white-space:nowrap}
+  .board li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .board li.me{outline:2px solid var(--pink)}
+  .board li.empty{justify-content:center;color:var(--soft);font-weight:500}
   .fine{margin-top:14px;text-align:center;color:#9b8cba;font-size:.75rem}
 </style>
 </head>
@@ -106,6 +119,12 @@
         <h2>Game over!</h2>
         <p id="overText"></p>
         <div class="got" id="overGot"></div>
+        <form class="nameform" id="nameForm" hidden autocomplete="off">
+          <label for="nameIn">Add your score to the leaderboard</label>
+          <div><input id="nameIn" name="nick" type="text" maxlength="10" placeholder="Nickname" spellcheck="false" autocapitalize="off" inputmode="text"><button type="submit">Save</button></div>
+          <small>Use a nickname, not your real name. Letters and numbers only.</small>
+        </form>
+        <p class="namemsg" id="nameMsg" aria-live="polite"></p>
         <button class="big" id="againBtn">Play again</button>
         <a class="overlink" href="/?from=pinball">🧸 Which Squishmallow are you? Take the quiz</a>
       </div>
@@ -122,7 +141,12 @@
   <p class="keys">Flippers: <kbd>Z</kbd> / <kbd>/</kbd> or <kbd>←</kbd> <kbd>→</kbd> or <kbd>Shift</kbd>. Hold <kbd>Space</kbd> or <kbd>↓</kbd> to launch. <kbd>↑</kbd> or <kbd>N</kbd> to nudge. On a phone, tap the left or right side of the table.</p>
 
   <section class="shelf">
-    <h2>🏆 Your best</h2>
+    <h2>🏆 Leaderboard</h2>
+    <p id="boardSub">Top 10 Squish Pinball scores from everyone.</p>
+    <ol class="board" id="board"><li class="empty">Loading…</li></ol>
+  </section>
+  <section class="shelf">
+    <h2>⭐ Your best</h2>
     <div class="best"><div>High score<b id="bestScore">0</b></div><div>Squishes hugged<b id="bestHugs">0</b></div></div>
   </section>
   <section class="shelf">

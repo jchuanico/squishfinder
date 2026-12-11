@@ -491,9 +491,72 @@
     $("overText").innerHTML = "Score: <b style='color:#ffd166'>" + fmt(s) + "</b>" + (newBest && s > 0 ? "<br>🎉 New high score!" : "<br>Best: " + fmt(best.score)) +
       (hugs ? "<br>You hugged " + hugs + " squish" + (hugs > 1 ? "es" : "") + ":" : "<br>Hit the heart 3 times to hug a squish!");
     $("overGot").innerHTML = game.hugged.map(function (q) { return window.squishSVG ? window.squishSVG(q, "happy") : ""; }).join("");
+    $("nameForm").hidden = !(s > 0); $("nameMsg").textContent = ""; $("nameIn").value = load("sf_pin_name", "");
     $("over").hidden = false; updBest(); track({ ev: "pin_over" });
-    setTimeout(function () { $("againBtn").focus(); }, 50);
+    setTimeout(function () { try { (s > 0 ? $("nameIn") : $("againBtn")).focus({ preventScroll: true }); } catch (e) {} }, 50);
   }
+
+  /* =========================== leaderboard ===========================
+     Same rules as the Dream Catcher board: nickname letters/numbers/spaces, max 10, no bad words (the server checks again
+     and has the final say), and one save per game via a one-time ticket fetched when the game starts. */
+  var BAD_SUB = ["fuck","fuk","fck","fvck","phuck","shit","cunt","bitch","whore","slut","pusy","penis","vagina","porn","nazi",
+    "hitler","retard","twat","wank","bastard","boob","tits","dildo","jiz","horny","sexy","niga","niger","nigr","fagot","molest",
+    "suicide","orgasm","nude","naked","milf","cocaine","kkk","killyou","killurself","killyourself","stfu","wtf","omfg","bulshit",
+    "ashole","dumbas","jackas","motherf","bdsm","hentai","xxx","boner","sperm","testicle","scrotum","clit"];
+  var BAD_WORD = ["ass","as","arse","cum","fag","sex","tit","rape","kys","damn","hel","crap","pis","poo","but","hoe","die","kil",
+    "hate","stupid","idiot","dumb","loser","ugly","fat","dick","dik","cock","cok","pedo","anal","anus","semen","weed","fart","mf"];
+  var LEET = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t", 8: "b", 9: "g" };
+  function cleanName(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 ]/g, "").replace(/\s+/g, " ").trim().slice(0, 10); }
+  function badName(name) {
+    var n = name.toLowerCase().replace(/[0-9]/g, function (d) { return LEET[d] || d; }), joined = n.replace(/ /g, ""), sq = joined.replace(/(.)\1+/g, "$1");
+    if (BAD_SUB.some(function (w) { return joined.indexOf(w) > -1 || sq.indexOf(w) > -1; })) return true;
+    return n.split(" ").concat([joined]).map(function (w) { return w.replace(/(.)\1+/g, "$1"); }).some(function (w) { return BAD_WORD.indexOf(w) > -1 || BAD_WORD.indexOf(w.replace(/s$/, "")) > -1; });
+  }
+  function renderBoard(top, mine) {
+    var el = $("board"); el.textContent = "";
+    if (!top || !top.length) { var e = document.createElement("li"); e.className = "empty"; e.textContent = "No scores yet. Be the first!"; el.appendChild(e); return; }
+    top.slice(0, 10).forEach(function (r, i) {
+      var li = document.createElement("li"), nm = document.createElement("span"), pt = document.createElement("b");
+      nm.textContent = (i === 0 ? "🥇 " : i === 1 ? "🥈 " : i === 2 ? "🥉 " : (i + 1) + ". ") + r.n; // textContent: names are never HTML
+      pt.textContent = fmt(r.p) + (r.h ? " · " + r.h + " 💗" : "");
+      if (mine && r.n === mine.n && r.p === mine.p) li.className = "me";
+      li.appendChild(nm); li.appendChild(pt); el.appendChild(li);
+    });
+  }
+  function loadBoard(mine) {
+    var url = window.CONFIG && window.CONFIG.voteEndpoint; if (!url) return;
+    fetch(url + "?pboard=1&t=" + Date.now()).then(function (r) { return r.json(); }).then(function (d) { renderBoard(d.top, mine); })
+      .catch(function () { $("boardSub").textContent = "Couldn't load the leaderboard right now."; });
+  }
+  function getTicket() {
+    var g = game; if (g) g.ticket = null;
+    var url = window.CONFIG && window.CONFIG.voteEndpoint; if (!url || !g) return Promise.resolve(null);
+    return fetch(url + "?game=1&t=" + Date.now()).then(function (r) { return r.json(); }).then(function (d) { if (d && d.t && game === g) g.ticket = d.t; return g.ticket; }).catch(function () { return null; });
+  }
+  $("nameIn").addEventListener("input", function () {
+    var v = this.value, c = v.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 ]/g, "").replace(/ {2,}/g, " ").slice(0, 10);
+    if (c !== v) this.value = c; $("nameMsg").textContent = "";
+  });
+  $("nameForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!game || game.sent || !(game.score > 0)) return;
+    var name = cleanName($("nameIn").value); $("nameIn").value = name;
+    if (!name) { $("nameMsg").textContent = "Type a nickname first (letters and numbers)."; return; }
+    if (badName(name)) { $("nameMsg").textContent = "Please pick a different nickname."; return; }
+    if (!game.ticket) {
+      $("nameMsg").textContent = "Connecting to the leaderboard…";
+      getTicket().then(function (t) { $("nameMsg").textContent = t ? "Ready! Press Save again." : "Couldn't reach the leaderboard. Check your internet and try again."; });
+      return;
+    }
+    game.sent = true; save("sf_pin_name", name);
+    var t = game.ticket; game.ticket = null;
+    track({ pboard: { name: name, pts: Math.round(game.score), hugs: game.hugged.length, t: t } });
+    track({ ev: "pin_board" });
+    $("nameForm").hidden = true; $("nameMsg").textContent = "Saved! Check the leaderboard below the game.";
+    var mine = { n: name, p: Math.round(game.score) };
+    setTimeout(function () { loadBoard(mine); }, 2500);
+    setTimeout(function () { try { $("againBtn").focus({ preventScroll: true }); } catch (x) {} }, 50);
+  });
   function nudge() {
     if (!game || !running || game.tilted) return;
     var dir = Math.random() < 0.5 ? -1 : 1;
@@ -804,7 +867,7 @@
     Snd.init(); Snd.fx("start"); Snd.start(); Snd.setFast(false);
     $("title").hidden = true; $("over").hidden = true; running = true; hudLast = ""; newGame();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    track({ ev: "pin_play" });
+    track({ ev: "pin_play" }); getTicket();
   }
   $("playBtn").addEventListener("click", start); $("againBtn").addEventListener("click", start);
   document.addEventListener("visibilitychange", function () {
@@ -816,6 +879,6 @@
   // preload the art for a quicker first ball
   SQ.forEach(function (s) { artFor(s, "open"); });
   if (document.fonts && document.fonts.load) document.fonts.load('800 40px "Baloo 2"').then(function () { buildStatic(); });
-  updBest(); resize(); requestAnimationFrame(frame);
+  updBest(); resize(); requestAnimationFrame(frame); loadBoard();
   window.__pin = { get game() { return game; }, balls: function () { return balls; }, flips: flips, physics: physics, tick: tick, newBall: newBall, setFlip: setFlip, plunger: plunger, LV: LV };
 })();
