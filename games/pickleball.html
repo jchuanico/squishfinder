@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Squish Pickleball: Free Squishmallow Pickleball Game | Squish Finder</title>
+<meta name="description" content="Squish Pickleball: a free doubles pickleball game. Team up with your favourite Squishmallow against two random squishes on beach, city, forest, snowy and underwater courts. Easy, Medium or Hard.">
+<meta name="theme-color" content="#2a1d47">
+<link rel="canonical" href="https://squishfinder.ca/games/pickleball">
+<meta property="og:title" content="Squish Pickleball: free Squishmallow pickleball game">
+<meta property="og:description" content="Play doubles pickleball with your favourite squish! Dink, drive, lob and smash on 9 dreamy courts. Free, no sign-up.">
+<meta property="og:url" content="https://squishfinder.ca/games/pickleball">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#1d1433;--bg2:#2e2152;--card:#3a2b63;--ink:#fff6fb;--soft:#cbbde6;--pink:#ff7fae;--pink2:#ff5c97;--gold:#ffd166;--purple:#8f73e6;--mint:#7dffb0}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#3b2a69 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font-family:"Baloo 2",system-ui,sans-serif}
+  a{color:var(--pink)}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:600px;margin:0 auto;padding:6px 12px 2px}
+  .logo{color:var(--ink);text-decoration:none;font-weight:800;font-size:1.05rem}
+  .toggles{display:flex;gap:6px}
+  .chip{font:inherit;font-weight:700;font-size:.88rem;border:0;border-radius:999px;padding:3px 11px;background:var(--card);color:var(--ink);cursor:pointer}
+  .chip[aria-pressed="false"]{opacity:.55}
+  @media (max-width:420px){.logo{font-size:.92rem}.chip{font-size:.78rem;padding:3px 8px}}
+  main{max-width:600px;margin:0 auto;padding:0 12px 24px}
+  .machine{margin:0 auto;width:min(560px,100%,calc((100svh - 190px) * .75));min-width:min(300px,100%);
+    background:linear-gradient(180deg,#7dd9a8,#4fb3c9 50%,#7a6ee6);border-radius:24px;padding:7px 7px 8px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+  .hud{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:2px 6px 6px;font-weight:800;color:#fff}
+  .team{display:flex;align-items:center;gap:4px;min-width:0}
+  .team.them{justify-content:flex-end}
+  .team .av{display:flex}
+  .team .av svg{width:30px;height:30px;margin-right:-8px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.2))}
+  .team.them .av svg{margin:0 0 0 -8px}
+  .team b{font-size:1.7rem;line-height:1;min-width:1.3em;text-align:center;background:rgba(29,20,51,.55);border-radius:12px;padding:2px 6px;font-variant-numeric:tabular-nums;margin-left:8px}
+  .team.them b{margin:0 8px 0 0}
+  .team.serve b{box-shadow:0 0 0 3px var(--gold)}
+  .callbox{text-align:center;line-height:1.05;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+  .callbox span{display:block;font-size:1.25rem;letter-spacing:.04em}
+  .callbox small{display:block;font-size:.72rem;color:#fff3c4;font-weight:700;white-space:nowrap}
+  .stage{position:relative;border-radius:16px;overflow:hidden;background:#1f1745}
+  canvas{display:block;width:100%;aspect-ratio:.75;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;padding:12px 12px 16px;overflow-y:auto;
+    background:rgba(29,20,51,.9);backdrop-filter:blur(3px);z-index:2}
+  .overlay[hidden]{display:none}
+  .overlay h2{margin:0;font-size:clamp(1.5rem,7vw,2.2rem);color:var(--gold);line-height:1.05}
+  .overlay h3{margin:10px 0 3px;font-size:.95rem;color:#ffe3ef;letter-spacing:.03em}
+  .overlay p{margin:.3em 0;color:var(--soft);max-width:36ch;font-size:.92rem}
+  .slots{display:flex;gap:6px;justify-content:center;margin-top:6px;width:100%;max-width:440px}
+  .slots .slot{flex:1 1 0;min-width:0}
+  .slot{font:inherit;display:flex;align-items:center;gap:6px;border:2px solid transparent;border-radius:16px;padding:3px 10px 3px 4px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left;line-height:1.05}
+  .slot.on{border-color:var(--gold);background:#4a3878}
+  .slot svg{width:40px;height:40px}
+  .slot small{display:block;font-size:.7rem;color:var(--soft);font-weight:700}
+  .slot b{display:block;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .slot > span:last-child{min-width:0}
+  @media (max-width:430px){.slot svg{width:32px;height:32px}.slot b{font-size:.78rem}}
+  .grid{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;width:100%;max-width:440px;margin-top:6px}
+  @media (max-width:430px){.grid{grid-template-columns:repeat(6,1fr)}}
+  .grid button{border:2px solid transparent;border-radius:12px;background:rgba(255,255,255,.06);padding:1px;cursor:pointer;aspect-ratio:1;position:relative}
+  .grid button svg{width:100%;height:100%;display:block}
+  .grid button.you{border-color:var(--pink)}
+  .grid button.pal{border-color:var(--gold)}
+  .grid button.pal::after{content:"⭐";position:absolute;top:-6px;right:-4px;font-size:.8rem}
+  .seg{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+  .seg button{font:inherit;font-weight:800;font-size:.95rem;border:0;border-radius:999px;padding:4px 14px;background:var(--card);color:var(--ink);cursor:pointer}
+  .seg button.on{background:var(--gold);color:#4a3b5c}
+  .courts{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:100%;max-width:470px}
+  @media (max-width:430px){.courts{grid-template-columns:repeat(3,1fr)}}
+  .courts button{font:inherit;border:2px solid transparent;border-radius:14px;padding:5px 3px 4px;color:#fff;cursor:pointer;line-height:1.05;font-weight:800;font-size:.72rem;text-shadow:0 1px 2px rgba(0,0,0,.55);min-height:58px}
+  .courts button i{display:block;font-style:normal;font-size:1.35rem;margin-bottom:2px}
+  .courts button.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,209,102,.35)}
+  .courtnote{font-size:.8rem!important;min-height:1.2em}
+  .assist{display:flex;align-items:center;gap:6px;justify-content:center;margin-top:8px;font-weight:700;font-size:.88rem;color:var(--soft);cursor:pointer}
+  .assist input{width:18px;height:18px;accent-color:var(--pink)}
+  .big{font:inherit;font-weight:800;font-size:1.25rem;border:0;border-radius:999px;padding:9px 30px;margin-top:10px;cursor:pointer;
+    background:linear-gradient(180deg,#ff9cc2,var(--pink2));color:#fff;box-shadow:0 5px 0 #b23d6d;touch-action:manipulation}
+  .big:active{transform:translateY(3px);box-shadow:0 2px 0 #b23d6d}
+  .big.alt{background:linear-gradient(180deg,#a996f0,#6b4fcf);box-shadow:0 5px 0 #3f2c86;font-size:1rem;padding:7px 20px}
+  .overbtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+  .vsrow{display:flex;align-items:center;justify-content:center;gap:4px;margin:4px 0}
+  .vsrow svg{width:56px;height:56px}
+  .vsrow em{font-style:normal;font-weight:800;color:var(--gold);font-size:1.2rem;margin:0 6px}
+  .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 10px;font-size:.88rem;color:var(--soft);margin:4px 0}
+  .stats b{color:var(--ink)}
+  .overlink{margin-top:10px;font-weight:700;font-size:.9rem;color:#ffb3d1}
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);width:min(560px,100%);margin:10px auto 0;gap:8px}
+  .pad button{font:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;height:58px;border-radius:18px;font-size:1.05rem;line-height:1;
+    touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  .pad button small{display:block;font-size:.68rem;font-weight:700;opacity:.85;margin-top:2px}
+  .pad .dink{background:linear-gradient(180deg,#7dd9a8,#37a372);box-shadow:0 5px 0 #23704d}
+  .pad .drive{background:linear-gradient(180deg,#ff9cc2,var(--pink2));box-shadow:0 5px 0 #b23d6d}
+  .pad .lob{background:linear-gradient(180deg,#a996f0,#6b4fcf);box-shadow:0 5px 0 #3f2c86}
+  .pad button.on{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+  .keys{text-align:center;color:var(--soft);font-size:.85rem;margin:8px 0 0}
+  .tapnote{display:none;text-align:center;color:var(--soft);font-size:.82rem;margin:6px 0 0}
+  @media (hover:none){.keys{display:none}.tapnote{display:block}}
+  kbd{background:var(--card);border-radius:6px;padding:0 6px;font-family:inherit;font-weight:700;color:var(--ink)}
+  .shelf{margin-top:22px;background:var(--bg2);border-radius:22px;padding:12px 14px 16px}
+  .shelf h2{margin:0 0 4px;font-size:1.25rem}
+  .shelf p,.shelf li{color:var(--soft);font-size:.92rem;line-height:1.4}
+  .shelf ul{margin:4px 0 0;padding-left:1.1em}
+  .shelf b{color:var(--ink)}
+  .best{display:flex;gap:8px;flex-wrap:wrap}
+  .best div{flex:1;min-width:92px;background:var(--card);border-radius:14px;padding:6px 12px}
+  .best b{display:block;font-size:1.3rem;color:var(--gold)}
+  .backcard{display:flex;align-items:center;gap:12px;margin-top:18px;padding:12px 16px;border-radius:20px;text-decoration:none;color:#4a3b5c;
+    background:linear-gradient(135deg,#ffe3ef,#fff4d6);box-shadow:0 5px 0 rgba(0,0,0,.25);line-height:1.25}
+  .backcard.alt{background:linear-gradient(135deg,#e6dcff,#ffe3ef)}
+  .backcard .bc-emoji{font-size:2.2rem}
+  .backcard b{font-size:1.1rem;color:#d9568a}
+  .backcard .bc-go{margin-left:auto;font-weight:800;background:var(--pink2);color:#fff;border-radius:999px;padding:4px 14px;white-space:nowrap}
+  .fine{margin-top:14px;text-align:center;color:#9b8cba;font-size:.75rem}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/">🧸 Squish Finder</a>
+  <div class="toggles">
+    <button class="chip" id="musicBtn" aria-pressed="true" title="Music on/off">🎵 Music</button>
+    <button class="chip" id="sfxBtn" aria-pressed="true" title="Sound effects on/off">🔊 Sounds</button>
+  </div>
+</header>
+<main>
+  <div class="machine">
+    <div class="hud" aria-live="polite">
+      <div class="team us" id="teamUs"><span class="av" id="avUs"></span><b id="scUs">0</b></div>
+      <div class="callbox"><span id="call">0-0-2</span><small id="srv">Squish Pickleball</small></div>
+      <div class="team them" id="teamThem"><b id="scThem">0</b><span class="av" id="avThem"></span></div>
+    </div>
+    <div class="stage">
+      <canvas id="court" width="600" height="800" aria-label="Pickleball court"></canvas>
+      <div class="overlay" id="setup">
+        <h2>Squish Pickleball</h2>
+        <p>Play doubles with your favourite squish against two random squishes!</p>
+        <div class="slots">
+          <button class="slot on" id="slotYou" type="button"><span class="sv"></span><span><small>You play as</small><b></b></span></button>
+          <button class="slot" id="slotPal" type="button"><span class="sv"></span><span><small>Your partner ⭐</small><b></b></span></button>
+        </div>
+        <div class="grid" id="grid" role="group" aria-label="Pick a squish"></div>
+        <h3>Difficulty</h3>
+        <div class="seg" id="diffSeg">
+          <button type="button" data-v="easy">😊 Easy</button><button type="button" data-v="medium">😎 Medium</button><button type="button" data-v="hard">🔥 Hard</button>
+        </div>
+        <h3>Court</h3>
+        <div class="courts" id="courtList"></div>
+        <p class="courtnote" id="courtNote"></p>
+        <h3>Game to</h3>
+        <div class="seg" id="lenSeg"><button type="button" data-v="7">7 points</button><button type="button" data-v="11">11 points</button></div>
+        <label class="assist"><input type="checkbox" id="assistChk"> Auto-swing helper (swings for you)</label>
+        <button class="big" id="playBtn" type="button">Play</button>
+      </div>
+      <div class="overlay" id="over" hidden>
+        <h2 id="overTitle">You win!</h2>
+        <div class="vsrow" id="overTeams"></div>
+        <p id="overText"></p>
+        <div class="stats" id="overStats"></div>
+        <div class="overbtns">
+          <button class="big" id="againBtn" type="button">Rematch</button>
+          <button class="big alt" id="changeBtn" type="button">Change team or court</button>
+        </div>
+        <a class="overlink" href="/?from=pickleball">🧸 Which Squishmallow are you? Take the quiz</a>
+      </div>
+    </div>
+  </div>
+  <div class="pad">
+    <button class="dink" id="dinkBtn" aria-label="Dink: soft shot into the kitchen">🍃 Dink<small>soft</small></button>
+    <button class="drive" id="driveBtn" aria-label="Drive: fast deep shot">💥 Drive<small>fast · smash</small></button>
+    <button class="lob" id="lobBtn" aria-label="Lob: high shot over their heads">🌈 Lob<small>high</small></button>
+  </div>
+  <p class="keys">Move: <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, or click the court. Shots: <kbd>Z</kbd> dink, <kbd>X</kbd> or <kbd>Space</kbd> drive, <kbd>C</kbd> lob. Hold an arrow while you hit to aim. Press a shot just as the ball reaches you for a <b>Perfect</b> hit!</p>
+  <p class="tapnote">Touch the court to run there. Tap a shot button just as the ball reaches you (the ring glows) for a <b>Perfect</b> hit!</p>
+
+  <section class="shelf">
+    <h2>⭐ Your record</h2>
+    <div class="best"><div>Wins<b id="stWins">0</b></div><div>Games<b id="stGames">0</b></div><div>Longest rally<b id="stRally">0</b></div><div>Perfect hits<b id="stPerfect">0</b></div></div>
+  </section>
+  <section class="shelf">
+    <h2>How to play</h2>
+    <ul>
+      <li><b>Serve</b> from behind your baseline, across to the box diagonally opposite. It has to land past the kitchen line.</li>
+      <li><b>Two-bounce rule:</b> the serve must bounce, and so must the return. After that you can hit the ball before it bounces (a <b>volley</b>).</li>
+      <li><b>The kitchen</b> is the zone next to the net. No volleys while you're standing in it. Let the ball bounce, or step back.</li>
+      <li><b>Dink</b> a soft shot into their kitchen, <b>drive</b> it hard and deep, or <b>lob</b> it over their heads. Press Drive on a high ball to <b>smash</b>!</li>
+      <li><b>Scoring:</b> only the serving team scores. The score call is <i>your score, their score, server 1 or 2</i>. First to 7 or 11, win by 2.</li>
+      <li><b>Perfect hits:</b> press a shot just as the ball reaches your glowing ring for extra power and accuracy.</li>
+    </ul>
+  </section>
+  <a class="backcard alt" href="/games/pinball?from=pickleball">
+    <span class="bc-emoji">🎱</span>
+    <span><b>Squish Pinball</b><br>Every ball is a squish!</span>
+    <span class="bc-go">Play ›</span>
+  </a>
+  <a class="backcard alt" href="/games/?from=pickleball">
+    <span class="bc-emoji">🕹️</span>
+    <span><b>Dream Catcher claw game</b><br>Grab squishes in a 3D claw machine</span>
+    <span class="bc-go">Play ›</span>
+  </a>
+  <a class="backcard" href="/?from=pickleball">
+    <span class="bc-emoji">🧸</span>
+    <span><b>Which Squishmallow are you?</b><br>Take the free 6-question quiz on Squish Finder</span>
+    <span class="bc-go">Go ›</span>
+  </a>
+  <p class="fine">Fan-made game. Not affiliated with or endorsed by Jazwares or Squishmallows. Illustrations are original fan art.</p>
+</main>
+<script src="../data.js"></script>
+<script src="squish-art.js"></script>
+<script src="pickleball.js"></script>
+</body>
+</html>
