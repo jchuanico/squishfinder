@@ -3,208 +3,176 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Dream Catcher: 3D Squishmallow Claw Game | Squish Finder</title>
-<meta name="description" content="Dream Catcher: a free 3D Squishmallow claw machine. Steer the claw over a giant bin of squishes, drop, grab and collect all 24 on your shelf.">
+<title>Squish Arcade: Free Squishmallow Games | Squish Finder</title>
+<meta name="description" content="Free Squishmallow-style games in your browser: Dream Catcher 3D claw machine, Squish Pickleball doubles and Squish Pinball. No sign-up, global leaderboards, works on phones.">
 <meta name="theme-color" content="#2a1d47">
 <link rel="canonical" href="https://squishfinder.ca/games/">
+<meta property="og:title" content="Squish Arcade: free Squishmallow games">
+<meta property="og:description" content="A claw machine, doubles pickleball and pinball, all starring cute squishes. Free, no sign-up, with global leaderboards.">
+<meta property="og:url" content="https://squishfinder.ca/games/">
+<meta property="og:image" content="https://squishfinder.ca/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"ItemList","name":"Squish Arcade","itemListElement":[
+{"@type":"ListItem","position":1,"url":"https://squishfinder.ca/games/dream-catcher","name":"Dream Catcher: 3D Squishmallow claw game"},
+{"@type":"ListItem","position":2,"url":"https://squishfinder.ca/games/pickleball","name":"Squish Pickleball"},
+{"@type":"ListItem","position":3,"url":"https://squishfinder.ca/games/pinball","name":"Squish Pinball"}]}
+</script>
 <style>
   :root{--bg:#1d1433;--bg2:#2e2152;--card:#3a2b63;--ink:#fff6fb;--soft:#cbbde6;--pink:#ff7fae;--pink2:#ff5c97;--gold:#ffd166;--purple:#8f73e6}
   *{box-sizing:border-box}
   html,body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#3b2a69 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font-family:"Baloo 2",system-ui,sans-serif}
   a{color:var(--pink)}
-  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:560px;margin:0 auto;padding:6px 12px 2px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:1040px;margin:0 auto;padding:8px 16px 2px}
   .logo{color:var(--ink);text-decoration:none;font-weight:800;font-size:1.05rem}
-  .toggles{display:flex;gap:6px}
-  .chip{font:inherit;font-weight:700;font-size:.88rem;border:0;border-radius:999px;padding:3px 11px;background:var(--card);color:var(--ink);cursor:pointer}
-  .chip[aria-pressed="false"]{opacity:.55}
-  @media (max-width:420px){.logo{font-size:.92rem}.chip{font-size:.78rem;padding:3px 8px}.toggles{gap:4px}}
-  @media (max-width:520px){.chip .lbl{display:none}.chip{padding:4px 9px}}
-  main{max-width:560px;margin:0 auto;padding:0 12px 24px}
-  .machine{margin:0 auto;width:min(520px,100%,calc((100svh - 260px) * .78));min-width:min(280px,100%);
-    background:linear-gradient(180deg,#ff8fbd,#c46ee0 55%,#7a4fd6);border-radius:26px;padding:8px 8px 10px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
-  .marquee{position:relative;border-radius:18px;background:linear-gradient(180deg,#43307a,#2a1d52);text-align:center;padding:8px 8px 6px;overflow:hidden}
-  .marquee h1{margin:0;font-size:clamp(1.4rem,6vw,2rem);line-height:1;color:#ffe3ef;text-shadow:0 3px 0 #b23d6d;letter-spacing:.01em}
-  .bulbs{height:8px;margin:0 6px;background:radial-gradient(circle,#ffd166 0 3px,transparent 3.6px) 0 0/20px 8px repeat-x;animation:chase .6s steps(2) infinite;opacity:.9}
-  .bulbs.b2{animation-delay:-.3s}
-  .flash .bulbs{background-image:radial-gradient(circle,#7dffb0 0 3px,transparent 3.6px);animation-duration:.15s}
-  .flash h1{color:#ffd166}
-  @keyframes chase{0%{background-position:0 0}100%{background-position:20px 0}}
-  .hud{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:1.05rem;padding:4px 10px 2px;color:#fff}
-  .coin{display:inline-block;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#ffd166 55%,#e0a526 58%);vertical-align:-3px;margin-right:4px}
-  .hud .low{color:#ff9cc2;animation:blink .5s steps(2) infinite}
-  @keyframes blink{50%{opacity:.35}}
-  .stage{position:relative;border-radius:16px;overflow:hidden;background:#1f1745}
-  canvas{display:block;width:100%;aspect-ratio:.82;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-  .stage::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:16px;
-    background:linear-gradient(115deg,transparent 18%,rgba(255,255,255,.07) 19%,rgba(255,255,255,.07) 25%,transparent 26%,transparent 70%,rgba(255,255,255,.05) 71%,rgba(255,255,255,.05) 74%,transparent 75%)}
-  .pip{position:absolute;right:2%;top:2%;width:31%;aspect-ratio:1.25;border:2px solid rgba(255,255,255,.55);border-radius:10px;pointer-events:none}
-  .pip span{position:absolute;left:6px;top:2px;font-size:.62rem;font-weight:800;letter-spacing:.08em;color:#fff;text-shadow:0 1px 2px #000}
-  .pip[hidden]{display:none}
-  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;
-    background:rgba(29,20,51,.8);backdrop-filter:blur(2px);z-index:2}
-  .overlay[hidden]{display:none}
-  #over{justify-content:safe center;overflow-y:auto;padding:12px 14px}
-  .overlay h2{margin:0 0 .15em;font-size:clamp(1.5rem,7vw,2.2rem);color:var(--gold)}
-  .overlay p{margin:.45em 0;color:var(--soft);max-width:32ch}
-  .overlay .how{font-size:.9rem;line-height:1.35;text-align:left}
-  .big{font:inherit;font-weight:800;font-size:1.25rem;border:0;border-radius:999px;padding:11px 26px;margin-top:8px;cursor:pointer;
-    background:linear-gradient(180deg,#ff9cc2,var(--pink2));color:#fff;box-shadow:0 5px 0 #b23d6d;touch-action:manipulation}
-  .big:active{transform:translateY(3px);box-shadow:0 2px 0 #b23d6d}
-  .big:disabled{opacity:.6}
-  .got{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:6px 0;max-width:320px}
-  .got svg{width:46px;height:46px}
-  .loading[hidden]{display:none}
-  .loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--soft);font-weight:700}
-  .toast{position:absolute;left:50%;top:6%;transform:translate(-50%,-20px) scale(.9);opacity:0;pointer-events:none;transition:.25s;z-index:3;
-    background:#fff;color:#4a3b5c;border-radius:18px;padding:6px 14px 6px 6px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 0 rgba(0,0,0,.25);width:max-content;max-width:92%}
-  .toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
-  .toast svg{width:54px;height:54px;flex:none}
-  .toast b{display:block;line-height:1.1}
-  .toast span{display:block;font-size:.82rem;color:#ff5c97;font-weight:700;line-height:1.2}
-  .toast.gold{background:linear-gradient(180deg,#fff7d6,#ffe08a)}
-  .pop{position:absolute;left:0;top:0;transform:translate(-50%,-50%);font-weight:800;font-size:1.3rem;color:#fff;pointer-events:none;white-space:nowrap;
-    text-shadow:0 2px 0 #2a1d52,0 0 6px #2a1d52;animation:pop 1.3s ease-out forwards;z-index:2}
-  @keyframes pop{0%{opacity:0;margin-top:10px}12%{opacity:1}80%{opacity:1}100%{opacity:0;margin-top:-40px}}
-  .pad{display:flex;justify-content:space-between;align-items:center;width:min(520px,100%);margin:10px auto 0;gap:10px}
-  .dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,46px);gap:4px}
-  .pad button{font:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;
-    touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-  .dpad button{border-radius:14px;font-size:1.3rem;background:linear-gradient(180deg,#8f73e6,#6b4fcf);box-shadow:0 4px 0 #3f2c86}
-  .dpad .u{grid-column:2;grid-row:1}.dpad .l{grid-column:1;grid-row:2}.dpad .r{grid-column:3;grid-row:2}.dpad .d{grid-column:2;grid-row:3}
-  .dpad .hub{grid-column:2;grid-row:2;border-radius:50%;background:#3a2b63;margin:6px}
-  .drop{width:min(150px,36vw);height:min(150px,36vw);border-radius:50%;font-size:1.5rem;letter-spacing:.04em;
-    background:radial-gradient(circle at 40% 35%,#ffb3d1,var(--pink2) 60%);box-shadow:0 7px 0 #b23d6d}
-  .pad button.on{transform:translateY(3px);box-shadow:0 1px 0 #3f2c86}
-  .pad .drop.on{box-shadow:0 2px 0 #b23d6d}
-  .pad button:disabled{filter:grayscale(.6);opacity:.55}
-  .keys{text-align:center;color:var(--soft);font-size:.85rem;margin:8px 0 0}
-  @media (hover:none){.keys{display:none}}
-  kbd{background:var(--card);border-radius:6px;padding:0 6px;font-family:inherit;font-weight:700;color:var(--ink)}
-  .shelf{margin-top:22px;background:var(--bg2);border-radius:22px;padding:12px 14px 16px}
-  .shelf h2{margin:0;font-size:1.25rem}
-  .shelf .sub{margin:0 0 8px;color:var(--soft);font-size:.9rem}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}
-  .cell{position:relative;background:var(--card);border-radius:14px;padding:4px 2px 3px;text-align:center;text-decoration:none;color:var(--ink);font-size:.7rem;line-height:1.05}
-  .cell svg{width:100%;height:auto;display:block}
-  .cell.no svg{filter:brightness(0) opacity(.28)}
-  .cell.no{color:var(--soft)}
-  .cell i{position:absolute;top:2px;right:4px;font-style:normal;font-weight:800;font-size:.75rem;background:var(--pink2);color:#fff;border-radius:99px;padding:0 5px}
-  .cell em{display:block;font-style:normal;color:var(--gold);font-size:.68rem;letter-spacing:.05em}
-  .cell.gold{background:linear-gradient(180deg,#6b5330,#3a2b63)}
-  .cell.gold::after{content:"✨";position:absolute;top:0;left:4px;font-size:.8rem}
-  .more{margin-top:18px;text-align:center;color:var(--soft);font-size:.92rem}
-  .nameform{margin:6px 0 0;display:flex;flex-direction:column;align-items:center;gap:4px}
-  .nameform label{font-weight:800;color:var(--ink);font-size:.95rem}
-  .nameform div{display:flex;gap:6px}
-  .nameform input{font:inherit;font-weight:700;font-size:1rem;width:9.5em;border:2px solid var(--purple);border-radius:999px;padding:5px 12px;background:#fff;color:#4a3b5c}
-  .nameform button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:5px 16px;background:var(--gold);color:#4a3b5c;cursor:pointer}
-  .nameform small{color:var(--soft);font-size:.72rem}
-  .namemsg{min-height:1em;margin:.2em 0!important;font-size:.85rem;color:var(--gold)!important}
-  .overlink{margin-top:10px;font-weight:700;font-size:.9rem;color:#ffb3d1}
-  .board{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-  .board li{display:flex;justify-content:space-between;gap:8px;background:var(--card);border-radius:12px;padding:5px 12px;font-weight:700}
-  .board li b{color:var(--gold);white-space:nowrap}
-  .board li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .board li.me{outline:2px solid var(--pink)}
-  .board li.empty{justify-content:center;color:var(--soft);font-weight:500}
-  .backcard{display:flex;align-items:center;gap:12px;margin-top:18px;padding:12px 16px;border-radius:20px;text-decoration:none;color:#4a3b5c;
-    background:linear-gradient(135deg,#ffe3ef,#fff4d6);box-shadow:0 5px 0 rgba(0,0,0,.25);line-height:1.25}
-  .backcard .bc-emoji{font-size:2.2rem}
-  .backcard b{font-size:1.1rem;color:#d9568a}
-  .backcard .bc-go{margin-left:auto;font-weight:800;background:var(--pink2);color:#fff;border-radius:999px;padding:4px 14px;white-space:nowrap}
-  .fine{margin-top:14px;text-align:center;color:#9b8cba;font-size:.75rem}
+  .toplink{color:var(--soft);text-decoration:none;font-weight:700;font-size:.92rem}
+  main{max-width:1040px;margin:0 auto;padding:0 16px 28px}
+  .hero{text-align:center;padding:18px 0 6px}
+  .hero h1{margin:0;font-size:clamp(2rem,7vw,3.2rem);line-height:1;color:#ffe3ef;text-shadow:0 4px 0 #b23d6d}
+  .hero h1 span{display:inline-block;animation:bob 2.4s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-5px) rotate(-6deg)}}
+  .hero p{margin:10px auto 0;max-width:34em;color:var(--soft);font-size:1.05rem}
+  .bulbs{height:8px;max-width:420px;margin:12px auto 0;background:radial-gradient(circle,#ffd166 0 3px,transparent 3.6px) 0 0/20px 8px repeat-x;animation:chase .6s steps(2) infinite;opacity:.85}
+  @keyframes chase{100%{background-position:20px 0}}
+  @media (prefers-reduced-motion:reduce){.hero h1 span,.bulbs,.game .art svg{animation:none!important}}
+  .games{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px}
+  @media (max-width:900px){.games{grid-template-columns:1fr 1fr}.game:first-child{grid-column:1/-1}}
+  @media (max-width:600px){.games{grid-template-columns:1fr}}
+  .game{position:relative;display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:var(--card);text-decoration:none;color:var(--ink);
+    box-shadow:0 8px 0 rgba(0,0,0,.28);transition:transform .15s ease,box-shadow .15s ease}
+  .game:hover,.game:focus-visible{transform:translateY(-4px);box-shadow:0 12px 0 rgba(0,0,0,.28)}
+  .game:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+  .art{position:relative;height:190px;display:flex;align-items:flex-end;justify-content:center;gap:0;padding-bottom:10px;overflow:hidden}
+  .game:first-child .art{height:210px}
+  .art::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 20%,rgba(255,255,255,.35) 0 2px,transparent 3px) 0 0/34px 34px,
+    radial-gradient(circle at 70% 60%,rgba(255,255,255,.22) 0 1.5px,transparent 2.5px) 0 0/46px 46px;pointer-events:none}
+  .art .floor{position:absolute;left:0;right:0;bottom:0;height:46px}
+  .art svg{position:relative;width:96px;height:96px;filter:drop-shadow(0 6px 4px rgba(0,0,0,.25));animation:hop 2.8s ease-in-out infinite}
+  .art svg:nth-of-type(2){width:118px;height:118px;margin:0 -10px;animation-delay:-.9s;z-index:1}
+  .art svg:nth-of-type(3){animation-delay:-1.8s}
+  @keyframes hop{50%{transform:translateY(-8px)}}
+  .art .prop{position:absolute;font-size:2.4rem;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3))}
+  .art.claw{background:linear-gradient(180deg,#43307a,#8a4fd0 60%,#ff8fbd)}
+  .art.claw .floor{background:linear-gradient(180deg,#ffb3d1,#e57bb0)}
+  .art.pickle{background:linear-gradient(180deg,#7fd6ff,#bfefff 55%,#fff1c4)}
+  .art.pickle .floor{background:linear-gradient(180deg,#3fb08a,#2a8a6a);box-shadow:inset 0 3px 0 #fff}
+  .art.pin{background:linear-gradient(180deg,#1f1745,#4a2a8a 60%,#c25bd6)}
+  .art.pin .floor{background:linear-gradient(180deg,#2b1f5c,#1b1240)}
+  .badge{position:absolute;top:12px;left:12px;z-index:2;font-weight:800;font-size:.82rem;padding:2px 10px;border-radius:999px;background:var(--gold);color:#4a3b5c;box-shadow:0 3px 0 #c9971f}
+  .badge.hot{background:#ff5c97;color:#fff;box-shadow:0 3px 0 #b23d6d}
+  .body{display:flex;flex-direction:column;gap:6px;padding:14px 16px 16px;flex:1}
+  .body h2{margin:0;font-size:1.45rem;line-height:1.1}
+  .body p{margin:0;color:var(--soft);font-size:.95rem;line-height:1.35}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+  .tags span{font-size:.76rem;font-weight:700;border-radius:999px;padding:1px 9px;background:rgba(255,255,255,.08);color:var(--soft)}
+  .facts{margin-top:auto;padding-top:8px;display:grid;gap:4px;font-size:.88rem}
+  .facts div{display:flex;justify-content:space-between;gap:8px;background:rgba(0,0,0,.18);border-radius:12px;padding:4px 10px}
+  .facts span{color:var(--soft)}
+  .facts b{color:var(--gold);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .play{margin-top:10px;align-self:stretch;text-align:center;font-weight:800;font-size:1.15rem;border-radius:999px;padding:8px 0;color:#fff;
+    background:linear-gradient(180deg,#ff9cc2,var(--pink2));box-shadow:0 5px 0 #b23d6d}
+  .game:hover .play{filter:brightness(1.06)}
+  .more{margin-top:30px}
+  .more h2{font-size:1.25rem;margin:0 0 8px}
+  .links{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  @media (max-width:600px){.links{grid-template-columns:1fr}}
+  .links a{display:flex;align-items:center;gap:10px;background:var(--bg2);border-radius:18px;padding:10px 14px;text-decoration:none;color:var(--ink);font-weight:700}
+  .links a i{font-style:normal;font-size:1.6rem}
+  .links a small{display:block;color:var(--soft);font-weight:500;font-size:.82rem}
+  .fine{margin-top:22px;text-align:center;color:#9b8cba;font-size:.75rem}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js":"sha384-LDCkTUkpgO4r4LtCJLXk5kwgo36GMMbF99L04+unS4RQdoKCAhj6jZ2B+2CkdSyo","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js":"sha384-ZGqh+dJjt6z9NHsWYYt+TPDFj8y+2If7naI6a6AkkyNZyH51CVS3HTWFh0njp4k6","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf"}}</script>
 </head>
 <body>
 <header class="top">
   <a class="logo" href="/">🧸 Squish Finder</a>
-  <div class="toggles">
-    <button class="chip" id="pipBtn" aria-pressed="true" title="Side view on/off">👀 Side</button>
-    <button class="chip" id="musicBtn" aria-pressed="true" title="Music on/off">🎵 Music</button>
-    <button class="chip" id="sfxBtn" aria-pressed="true" title="Sound effects on/off">🔊 Sounds</button>
-    <button class="chip" id="gfxBtn" aria-pressed="false" title="Graphics: HD or Lite (Lite runs smoother on phones)">✨ HD</button>
-  </div>
+  <a class="toplink" href="/?from=arcade">✨ Take the quiz</a>
 </header>
 <main>
-  <div class="machine" id="machine">
-    <div class="marquee"><div class="bulbs"></div><h1>Dream Catcher</h1><div class="bulbs b2"></div></div>
-    <div class="hud"><span><i class="coin"></i>× <b id="tokens">10</b></span><span>🧸 <b id="caught">0</b> · ⭐ <b id="pts">0</b></span><span id="timer">⏱ 25</span></div>
-    <div class="stage" id="stage">
-      <canvas id="game" aria-label="3D claw machine full of Squishmallows"></canvas>
-      <div class="pip" id="pip"><span>SIDE VIEW</span></div>
-      <div class="loading" id="loading">Filling the machine…</div>
-      <div class="toast" id="toast" aria-live="polite"></div>
-      <div class="overlay" id="title" hidden>
-        <h2>Dream Catcher</h2>
-        <p>A giant 3D bin of Squishmallows. Can you grab one?</p>
-        <p class="how">🕹️ Move the claw left, right, forward and back. Or tap a squish to aim at it.<br>
-          👀 Check the side view so you're not too far forward or back.<br>
-          💪 Each prong has its own strength. Big, heavy or slippery squishes can pull free, so aim for the middle!<br>
-          🎟️ You get 10 free tokens (it's free to play, no real money). A <b>new</b> squish for your shelf wins a bonus token, a ✨ sparkly golden one wins 2.<br>
-          ⭐ Points: 10 per ★ of trickiness, doubled for sparkly ones. Get on the leaderboard!</p>
-        <button class="big" id="playBtn">Play</button>
-      </div>
-      <div class="overlay" id="over" hidden>
-        <h2>Out of tokens!</h2>
-        <p id="overText"></p>
-        <div class="got" id="overGot"></div>
-        <form class="nameform" id="nameForm" hidden autocomplete="off">
-          <label for="nameIn">Add your score to the leaderboard</label>
-          <div><input id="nameIn" name="nick" type="text" maxlength="10" placeholder="Nickname" spellcheck="false" autocapitalize="off" inputmode="text"><button type="submit">Save</button></div>
-          <small>Use a nickname, not your real name. Letters and numbers only.</small>
-        </form>
-        <p class="namemsg" id="nameMsg" aria-live="polite"></p>
-        <button class="big" id="againBtn">Play again</button>
-        <a class="overlink" href="/?from=claw">🧸 Which Squishmallow are you? Take the quiz</a>
-      </div>
-    </div>
-  </div>
-  <div class="pad">
-    <div class="dpad">
-      <button class="u" id="upBtn" aria-label="Move claw back">▲</button>
-      <button class="l" id="leftBtn" aria-label="Move claw left">◀</button>
-      <span class="hub"></span>
-      <button class="r" id="rightBtn" aria-label="Move claw right">▶</button>
-      <button class="d" id="downBtn" aria-label="Move claw forward">▼</button>
-    </div>
-    <button class="drop" id="dropBtn" aria-label="Drop the claw">DROP</button>
-  </div>
-  <p class="keys"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> or <kbd>WASD</kbd> to move, <kbd>Space</kbd> to drop. Or click a squish to aim.</p>
+  <section class="hero">
+    <h1><span>🕹️</span> Squish Arcade</h1>
+    <p>Free games starring cute squishes. No sign-up, no downloads, and they work on phones. Beat the high scores on our global leaderboards!</p>
+    <div class="bulbs" aria-hidden="true"></div>
+  </section>
 
-  <section class="shelf lb">
-    <h2>🏆 Leaderboard</h2>
-    <p class="sub" id="boardSub">Top 10 Dream Catcher scores from everyone.</p>
-    <ol class="board" id="board"><li class="empty">Loading…</li></ol>
+  <div class="games">
+    <a class="game" href="/games/dream-catcher?from=arcade" data-game="claw">
+      <div class="art claw" data-sq="cam,lola,glady"><span class="badge">3D</span><span class="prop" style="left:8%;top:14%">🎀</span><span class="prop" style="right:9%;top:10%">⭐</span><div class="floor"></div></div>
+      <div class="body">
+        <h2>Dream Catcher</h2>
+        <p>A 3D claw machine full of squishes. Steer, drop, grab and fill your shelf with all 24.</p>
+        <div class="tags"><span>Claw machine</span><span>3D</span><span>Collect all 24</span></div>
+        <div class="facts"><div><span>🏆 Top score</span><b data-top>…</b></div><div><span>⭐ You</span><b data-you>Not played yet</b></div></div>
+        <span class="play">Play</span>
+      </div>
+    </a>
+    <a class="game" href="/games/pickleball?from=arcade" data-game="pickle">
+      <div class="art pickle" data-sq="maui,wendy,connor"><span class="badge hot">New!</span><span class="prop" style="left:10%;top:16%">🏓</span><span class="prop" style="right:10%;top:12%">☀️</span><div class="floor"></div></div>
+      <div class="body">
+        <h2>Squish Pickleball</h2>
+        <p>Play doubles with your favourite squish on 9 courts, from Maui's beach to a neon rooftop.</p>
+        <div class="tags"><span>Sports</span><span>Easy · Medium · Hard</span><span>Real rules</span></div>
+        <div class="facts"><div><span>🏆 Top score</span><b data-top>…</b></div><div><span>⭐ You</span><b data-you>Not played yet</b></div></div>
+        <span class="play">Play</span>
+      </div>
+    </a>
+    <a class="game" href="/games/pinball?from=arcade" data-game="pin">
+      <div class="art pin" data-sq="gordon,sunny,avery"><span class="prop" style="left:9%;top:14%">💗</span><span class="prop" style="right:10%;top:18%">✨</span><div class="floor"></div></div>
+      <div class="body">
+        <h2>Squish Pinball</h2>
+        <p>Every ball is a squish! Hit marshmallow bumpers, lock balls for multiball and hug your squish.</p>
+        <div class="tags"><span>Pinball</span><span>Multiball</span><span>High scores</span></div>
+        <div class="facts"><div><span>🏆 Top score</span><b data-top>…</b></div><div><span>⭐ You</span><b data-you>Not played yet</b></div></div>
+        <span class="play">Play</span>
+      </div>
+    </a>
+  </div>
+
+  <section class="more">
+    <h2>More from Squish Finder</h2>
+    <div class="links">
+      <a href="/?from=arcade"><i>🧸</i><span>Which Squishmallow are you?<small>The free 6-question quiz</small></span></a>
+      <a href="/map?from=arcade"><i>🗺️</i><span>Squish Domination<small>The world map of quiz picks</small></span></a>
+      <a href="/squishmallow-coloring-pages?from=arcade"><i>🖍️</i><span>Colouring pages<small>Free printable squishes</small></span></a>
+    </div>
   </section>
-  <section class="shelf">
-    <h2>My squish shelf</h2>
-    <p class="sub" id="shelfSub"></p>
-    <div class="grid" id="shelfGrid"></div>
-  </section>
-  <a class="backcard" href="/games/pickleball?from=claw" style="background:linear-gradient(135deg,#d6fff0,#e6dcff)">
-    <span class="bc-emoji">🏓</span>
-    <span><b>Squish Pickleball</b><br>Play doubles with your favourite squish</span>
-    <span class="bc-go">Play ›</span>
-  </a>
-  <a class="backcard" href="/games/pinball?from=claw" style="background:linear-gradient(135deg,#e6dcff,#ffe3ef)">
-    <span class="bc-emoji">🎱</span>
-    <span><b>Squish Pinball</b><br>Every ball is a squish. Flip, lock and hug!</span>
-    <span class="bc-go">Play ›</span>
-  </a>
-  <a class="backcard" href="/?from=claw">
-    <span class="bc-emoji">🧸</span>
-    <span><b>Which Squishmallow are you?</b><br>Take the free 6-question quiz on Squish Finder</span>
-    <span class="bc-go">Go ›</span>
-  </a>
-  <p class="fine">Fan-made game. Not affiliated with or endorsed by Jazwares or Squishmallows. Illustrations are original fan art.</p>
+  <p class="fine">Fan-made games. Not affiliated with or endorsed by Jazwares or Squishmallows. Illustrations are original fan art. Leaderboards show nicknames only.</p>
 </main>
 <script src="../data.js"></script>
 <script src="squish-art.js"></script>
-<script src="sound.js"></script>
-<script type="module" src="claw3d.js"></script>
+<script>
+(function () {
+  var byId = {}; SQUISHES.forEach(function (s) { byId[s.id] = s; });
+  function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function n(x) { return Number(x || 0).toLocaleString("en-US"); }
+  function card(id) { return document.querySelector('[data-game="' + id + '"]'); }
+  function set(id, what, text) { var b = card(id).querySelector("[data-" + what + "]"); b.textContent = text; b.title = text; } // textContent: nicknames are never HTML
+
+  // squish art on each card (built from our own art, never from user data)
+  [].forEach.call(document.querySelectorAll(".art[data-sq]"), function (a) {
+    var floor = a.querySelector(".floor");
+    a.getAttribute("data-sq").split(",").forEach(function (id) {
+      if (byId[id] && window.squishSVG) floor.insertAdjacentHTML("beforebegin", window.squishSVG(byId[id], "happy"));
+    });
+  });
+
+  // this device's own bests (saved by each game)
+  var claw = load("sf_claw3d", null), pin = load("sf_pin_best", null), pk = load("sf_pickle_stats", null);
+  if (claw && claw.plays) set("claw", "you", "Best " + n(claw.best) + " · " + Object.keys(claw.shelf || {}).length + "/24 on your shelf");
+  if (pk && pk.games) set("pickle", "you", pk.wins + (pk.wins === 1 ? " win" : " wins") + " in " + pk.games + (pk.games === 1 ? " game" : " games"));
+  if (pin && pin.score) set("pin", "you", "Best " + n(pin.score));
+
+  // global leaders
+  var url = window.CONFIG && CONFIG.voteEndpoint;
+  [["claw", "board"], ["pickle", "kboard"], ["pin", "pboard"]].forEach(function (g) {
+    if (!url) { set(g[0], "top", "–"); return; }
+    sfJSON(url + "?" + g[1] + "=1&t=" + Date.now()).then(function (d) {
+      var r = d && d.top && d.top[0];
+      set(g[0], "top", r ? n(r.p) + " by " + r.n : "Be the first!");
+    }).catch(function () { set(g[0], "top", "Play to find out"); });
+  });
+})();
+</script>
 </body>
 </html>
