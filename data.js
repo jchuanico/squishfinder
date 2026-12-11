@@ -229,9 +229,9 @@ window.QUESTIONS = [
    sometimes answers 503 or stalls (about 1 request in 6 in Dec 2026) even though the script itself is fine.
    Each try gives up after 6 s; retries add a fresh _r= so they can't queue behind a stalled request.
    Reads only; votes and event counts are never re-sent, so nothing is counted twice. */
-window.sfJSON = function (url) {
+window.sfJSON = function (url, ms) { // ms: time limit per try (default 6 s; big stats reads pass more)
   function once(u) {
-    var c = window.AbortController ? new AbortController() : null, timer = c && setTimeout(function () { c.abort(); }, 6000);
+    var c = window.AbortController ? new AbortController() : null, timer = c && setTimeout(function () { c.abort(); }, ms || 6000);
     return fetch(u, c ? { signal: c.signal } : undefined).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status); return r.json();
     }).then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
