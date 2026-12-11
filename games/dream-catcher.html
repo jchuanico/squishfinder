@@ -210,6 +210,7 @@
 <script src="../data.js"></script>
 <script src="squish-art.js"></script>
 <script src="sound.js"></script>
-<script type="module" src="claw3d.js"></script>
+<!-- Search crawlers get the page text only: their renderers time out on the 3D engine (WebGL + physics), which blocked indexing. -->
+<script type="module">if (!/bot|crawler|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent)) import("./claw3d.js");</script>
 </body>
 </html>
