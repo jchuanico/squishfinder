@@ -225,10 +225,23 @@ window.QUESTIONS = [
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", decorate); else decorate();
 })();
 
-/* Read JSON from the Apps Script endpoint, trying once more after a short wait: Google's front door
-   occasionally answers 503 (about 1 request in 6 in Dec 2026) even though the script itself is fine.
+/* Read JSON from the Apps Script endpoint, trying up to 3 times: Google's front door
+   sometimes answers 503 or stalls (about 1 request in 6 in Dec 2026) even though the script itself is fine.
+   Each try gives up after 6 s; retries add a fresh _r= so they can't queue behind a stalled request.
    Reads only; votes and event counts are never re-sent, so nothing is counted twice. */
 window.sfJSON = function (url) {
-  function once() { return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
-  return once().catch(function () { return new Promise(function (ok) { setTimeout(ok, 1200); }).then(once); });
+  function once(u) {
+    var c = window.AbortController ? new AbortController() : null, timer = c && setTimeout(function () { c.abort(); }, 6000);
+    return fetch(u, c ? { signal: c.signal } : undefined).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status); return r.json();
+    }).then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function attempt(n) {
+    var u = n ? url + (url.indexOf("?") > -1 ? "&" : "?") + "_r=" + n + Date.now().toString(36) : url;
+    return once(u).catch(function (e) {
+      if (n >= 2) throw e;
+      return new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return attempt(n + 1); });
+    });
+  }
+  return attempt(0);
 };
