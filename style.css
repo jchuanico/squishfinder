@@ -172,6 +172,7 @@ p.sub{color:var(--soft);font-size:1.15rem;margin:.2em 0 1em}
 .claw-card + .claw-card{margin-top:-14px}
 .map-card{background:linear-gradient(135deg,#1f5f86,#2f9fb0)}.map-card .claw-txt{color:#dff6fb}.map-card .claw-txt b{color:#fff}
 .map-card .claw-go{white-space:nowrap}
+.pickle-card{background:linear-gradient(135deg,#1f8a70,#4fb3c9 55%,#7a6ee6)}.pickle-card .claw-txt{color:#effffa}.pickle-card .claw-txt b{color:#fff}.pickle-card .claw-go{background:#ffd166;color:#4a3b5c;box-shadow:0 3px 0 #c9971f}
 .pin-card{background:linear-gradient(135deg,#b23d6d,#ff7fae)}.pin-card .claw-txt{color:#fff0f6}.pin-card .claw-txt b{color:#fff}.pin-card .claw-go{background:#ffd166;color:#4a3b5c;box-shadow:0 3px 0 #c9971f}
 
 /* home footer: meet the squishes */
