@@ -401,8 +401,14 @@
       if (inn && !b.inside[k2]) { b.inside[k2] = 1; onSensor(b, s2); } else if (!inn && b.inside[k2]) b.inside[k2] = 0;
     }
   }
+  /* Table slope. Lowering a real table's angle scales gravity by k; with every kick scaled by sqrt(k) the ball follows
+     exactly the same paths, only slower. That is the same as running the ball's world at PACE = sqrt(k) speed, so the
+     whole table plays slower while the lanes, ramps and skill shot stay where they are. 1 = the original (steep) table;
+     0.78 is like gravity at about 60% (a noticeably flatter table). Timers (ball save, saucer hold) stay in real time. */
+  var PACE = 0.78, physAcc = 0;
   function physics(dt) {
-    var n = Math.round(dt / STEP);
+    physAcc += dt * PACE;
+    var n = Math.floor(physAcc / STEP); physAcc -= n * STEP;
     for (var s = 0; s < n; s++) {
       stepFlippers();
       for (var i = 0; i < balls.length; i++) stepBall(balls[i]);
@@ -880,5 +886,5 @@
   SQ.forEach(function (s) { artFor(s, "open"); });
   if (document.fonts && document.fonts.load) document.fonts.load('800 40px "Baloo 2"').then(function () { buildStatic(); });
   updBest(); resize(); requestAnimationFrame(frame); loadBoard();
-  window.__pin = { get game() { return game; }, balls: function () { return balls; }, flips: flips, physics: physics, tick: tick, newBall: newBall, setFlip: setFlip, plunger: plunger, LV: LV };
+  window.__pin = { get PACE() { return PACE; }, set PACE(v) { PACE = v; }, get game() { return game; }, balls: function () { return balls; }, flips: flips, physics: physics, tick: tick, newBall: newBall, setFlip: setFlip, plunger: plunger, LV: LV };
 })();
