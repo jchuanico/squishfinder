@@ -224,3 +224,11 @@ window.QUESTIONS = [
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", decorate); else decorate();
 })();
+
+/* Read JSON from the Apps Script endpoint, trying once more after a short wait: Google's front door
+   occasionally answers 503 (about 1 request in 6 in Dec 2026) even though the script itself is fine.
+   Reads only; votes and event counts are never re-sent, so nothing is counted twice. */
+window.sfJSON = function (url) {
+  function once() { return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }); }
+  return once().catch(function () { return new Promise(function (ok) { setTimeout(ok, 1200); }).then(once); });
+};

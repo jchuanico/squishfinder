@@ -244,7 +244,7 @@
     if (!url) return Promise.reject();
     // the server reads one stored day per requested day (~30 ms each), so only ask for the days since the site began
     var days = Math.min(400, Math.ceil((Date.now() - Date.UTC(2026, 10, 15)) / 86400000) + 1);
-    return fetch(url + "?stats=1&days=" + days).then(function (r) { return r.json(); }).then(function (j) {
+    return sfJSON(url + "?stats=1&days=" + days).then(function (j) {
       var t = {};
       Object.keys(j.days || {}).forEach(function (d) {
         var day = j.days[d]; Object.keys(day).forEach(function (k) { if (k.indexOf("pick_") === 0) t[k.slice(5)] = (t[k.slice(5)] || 0) + day[k]; });

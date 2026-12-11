@@ -530,7 +530,7 @@
     if (CONFIG.voteEndpoint) {
       // same numbers as Squish Domination (map.js): all-time quiz picks (pick_<id> counters) since the site began
       var days = Math.min(400, Math.ceil((Date.now() - Date.UTC(2026, 10, 15)) / 86400000) + 1);
-      fetch(CONFIG.voteEndpoint + "?stats=1&days=" + days).then(function (r) { return r.json(); }).then(function (j) {
+      sfJSON(CONFIG.voteEndpoint + "?stats=1&days=" + days).then(function (j) {
         var data = {};
         Object.keys(j.days || {}).forEach(function (d) {
           var day = j.days[d]; Object.keys(day).forEach(function (k) { if (k.indexOf("pick_") === 0) data[k.slice(5)] = (data[k.slice(5)] || 0) + day[k]; });
