@@ -573,6 +573,7 @@
     updHud();
     Snd.init(); Snd.fx("start"); Snd.start(C.music); Snd.startAmb(C.amb);
     track({ ev: "pickle_play" });
+    S.sent = false; S.pts = 0; if (!S.autoHuman) getTicket();
   }
   function setupPoint(first) {
     const srv = S.server, rteam = 1 - S.serving;
@@ -1214,6 +1215,7 @@
     Snd.fx("fanfare", won); if (won) confetti();
     if (!S.autoHuman) stats.games++; if (won && !S.autoHuman) { stats.wins++; stats.winsBy[settings.diff] = (stats.winsBy[settings.diff] || 0) + 1; }
     if (!S.autoHuman) { if (S.longest > stats.rally) stats.rally = S.longest; stats.perfect += S.perfects; save("sf_pickle_stats", stats); updStats(); }
+    S.pts = S.autoHuman ? 0 : picklePoints(won);
     players.forEach((p) => { p.celebrate = p.team === (won ? 0 : 1) ? 99 : 0; p.hopV = p.celebrate ? 9 : 0; });
     setTimeout(() => {
       $("overTitle").textContent = won ? "You win! 🏆" : "So close!";
@@ -1221,11 +1223,84 @@
       $("overText").textContent = won ? "You and " + firstName(pal.sq) + " beat " + firstName(opps[0].sq) + " & " + firstName(opps[1].sq) + " at " + C.name + "!" + (settings.diff !== "hard" ? " Ready to try " + (settings.diff === "easy" ? "Medium" : "Hard") + "?" : " You're a Hard mode champion!")
         : firstName(opps[0].sq) + " & " + firstName(opps[1].sq) + " won this one. " + firstName(pal.sq) + " says: let's get them in the rematch!";
       $("overStats").innerHTML = "<span>Longest rally <b>" + S.longest + "</b></span><span>Perfect hits <b>" + S.perfects + "</b></span><span>Your winners <b>" + S.winners + "</b></span><span>Your aces <b>" + S.aces + "</b></span>";
+      $("overPts").textContent = S.pts > 0 ? "🥒 " + S.pts.toLocaleString("en-US") + " pickle points" : "";
+      $("nameForm").hidden = !(S.pts > 0); $("nameMsg").textContent = ""; $("nameIn").value = load("sf_pickle_name", "");
       $("over").hidden = false; Snd.stop(); Snd.stopAmb();
-      setTimeout(() => { try { $("againBtn").focus({ preventScroll: true }); } catch (e) {} }, 50);
+      setTimeout(() => { try { (S.pts > 0 ? $("nameIn") : $("againBtn")).focus({ preventScroll: true }); } catch (e) {} }, 50);
     }, 1800);
     track({ ev: "pickle_over" });
   }
+  /* =========================== leaderboard ===========================
+     Pickle points: 100 per point your team wins and 1,000 for winning, both × difficulty (Easy 1, Medium 2, Hard 3),
+     plus perfect hits 25, winners 50, aces 75 and 10 per shot of your longest rally. The server re-checks the total
+     against the final score and difficulty, and only takes one save per game (a one-time ticket from game start).
+     Nickname rules match the other games: letters/numbers/spaces, max 10, no bad words (server checks again). */
+  const DMULT = { easy: 1, medium: 2, hard: 3 };
+  function picklePoints(won) {
+    const m = DMULT[settings.diff] || 1;
+    return S.score[0] * 100 * m + (won ? 1000 * m : 0) + Math.min(S.perfects, 200) * 25 + Math.min(S.winners, 60) * 50 + Math.min(S.aces, 30) * 75 + Math.min(S.longest, 100) * 10;
+  }
+  const BAD_SUB = ["fuck","fuk","fck","fvck","phuck","shit","cunt","bitch","whore","slut","pusy","penis","vagina","porn","nazi",
+    "hitler","retard","twat","wank","bastard","boob","tits","dildo","jiz","horny","sexy","niga","niger","nigr","fagot","molest",
+    "suicide","orgasm","nude","naked","milf","cocaine","kkk","killyou","killurself","killyourself","stfu","wtf","omfg","bulshit",
+    "ashole","dumbas","jackas","motherf","bdsm","hentai","xxx","boner","sperm","testicle","scrotum","clit"];
+  const BAD_WORD = ["ass","as","arse","cum","fag","sex","tit","rape","kys","damn","hel","crap","pis","poo","but","hoe","die","kil",
+    "hate","stupid","idiot","dumb","loser","ugly","fat","dick","dik","cock","cok","pedo","anal","anus","semen","weed","fart","mf"];
+  const LEET = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t", 8: "b", 9: "g" };
+  const cleanName = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 ]/g, "").replace(/\s+/g, " ").trim().slice(0, 10);
+  function badName(name) {
+    const n = name.toLowerCase().replace(/[0-9]/g, (d) => LEET[d] || d), joined = n.replace(/ /g, ""), sq = joined.replace(/(.)\1+/g, "$1");
+    if (BAD_SUB.some((w) => joined.includes(w) || sq.includes(w))) return true;
+    return n.split(" ").concat([joined]).map((w) => w.replace(/(.)\1+/g, "$1")).some((w) => BAD_WORD.includes(w) || BAD_WORD.includes(w.replace(/s$/, "")));
+  }
+  const DLABEL = { e: "Easy", m: "Medium", h: "Hard" };
+  function renderBoard(top, mine) {
+    const el = $("board"); el.textContent = "";
+    if (!top || !top.length) { const e = document.createElement("li"); e.className = "empty"; e.textContent = "No scores yet. Be the first!"; el.appendChild(e); return; }
+    top.slice(0, 10).forEach((r, i) => {
+      const li = document.createElement("li"), nm = document.createElement("span"), pt = document.createElement("b"), ex = document.createElement("small");
+      nm.textContent = (i === 0 ? "🥇 " : i === 1 ? "🥈 " : i === 2 ? "🥉 " : (i + 1) + ". ") + r.n; // textContent: names are never HTML
+      pt.textContent = Number(r.p).toLocaleString("en-US");
+      ex.textContent = (r.w || "") + (DLABEL[r.k] ? " " + DLABEL[r.k] : "");
+      pt.appendChild(ex);
+      if (mine && r.n === mine.n && r.p === mine.p) li.className = "me";
+      li.appendChild(nm); li.appendChild(pt); el.appendChild(li);
+    });
+  }
+  function loadBoard(mine) {
+    const url = window.CONFIG && window.CONFIG.voteEndpoint; if (!url) return;
+    sfJSON(url + "?kboard=1&t=" + Date.now()).then((d) => renderBoard(d.top, mine))
+      .catch(() => { $("boardSub").textContent = "Couldn't load the leaderboard right now."; });
+  }
+  function getTicket() {
+    S.ticket = null; const want = S.games = (S.games || 0) + 1;
+    const url = window.CONFIG && window.CONFIG.voteEndpoint; if (!url) return Promise.resolve(null);
+    return sfJSON(url + "?game=1&t=" + Date.now()).then((d) => { if (S.games === want && d && d.t) S.ticket = d.t; return S.ticket; }).catch(() => null);
+  }
+  $("nameIn").addEventListener("input", function () {
+    const c = this.value.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 ]/g, "").replace(/ {2,}/g, " ").slice(0, 10);
+    if (c !== this.value) this.value = c; $("nameMsg").textContent = "";
+  });
+  $("nameForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (S.sent || !(S.pts > 0)) return;
+    const name = cleanName($("nameIn").value); $("nameIn").value = name;
+    if (!name) { $("nameMsg").textContent = "Type a nickname first (letters and numbers)."; return; }
+    if (badName(name)) { $("nameMsg").textContent = "Please pick a different nickname."; return; }
+    if (!S.ticket) {
+      $("nameMsg").textContent = "Connecting to the leaderboard…";
+      getTicket().then((t) => { $("nameMsg").textContent = t ? "Ready! Press Save again." : "Couldn't reach the leaderboard. Check your internet and try again."; });
+      return;
+    }
+    S.sent = true; save("sf_pickle_name", name);
+    const t = S.ticket; S.ticket = null;
+    track({ kboard: { name: name, pts: S.pts, us: S.score[0], them: S.score[1], diff: settings.diff, t: t } });
+    track({ ev: "pickle_board" });
+    $("nameForm").hidden = true; $("nameMsg").textContent = "Saved! Check the leaderboard below the game.";
+    const mine = { n: name, p: S.pts };
+    setTimeout(() => loadBoard(mine), 2500);
+    setTimeout(() => { try { $("againBtn").focus({ preventScroll: true }); } catch (x) {} }, 50);
+  });
   function updStats() { $("stWins").textContent = stats.wins; $("stGames").textContent = stats.games; $("stRally").textContent = stats.rally; $("stPerfect").textContent = stats.perfect; }
   function track(ev) {
     const url = window.CONFIG && window.CONFIG.voteEndpoint; if (!url) return;
@@ -1293,5 +1368,5 @@
 
   // debug / test handle (used by the automated playtests)
   window.__pk = { S: S, ball: ball, get players() { return players; }, tick: tick, settings: settings, newGame: newGame, startGame: startGame, DIFF: DIFF, solve: solve, flight: flight, predict: predict, draw: (dt) => { rafT += dt; draw(dt); } };
-  updStats(); initSetup(); resize(); requestAnimationFrame(frame);
+  updStats(); initSetup(); resize(); loadBoard(); requestAnimationFrame(frame);
 })();

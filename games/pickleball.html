@@ -96,6 +96,21 @@
   .keys{text-align:center;color:var(--soft);font-size:.85rem;margin:8px 0 0}
   .tapnote{display:none;text-align:center;color:var(--soft);font-size:.82rem;margin:6px 0 0}
   @media (hover:none){.keys{display:none}.tapnote{display:block}}
+  .ptsline{margin:2px 0 0!important;font-weight:800;color:var(--gold)!important;font-size:1.15rem}
+  .nameform{margin:6px 0 0;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .nameform label{font-weight:800;color:var(--ink);font-size:.95rem}
+  .nameform div{display:flex;gap:6px}
+  .nameform input{font:inherit;font-weight:700;font-size:1rem;width:9.5em;border:2px solid var(--purple);border-radius:999px;padding:5px 12px;background:#fff;color:#4a3b5c}
+  .nameform button{font:inherit;font-weight:800;border:0;border-radius:999px;padding:5px 16px;background:var(--gold);color:#4a3b5c;cursor:pointer}
+  .nameform small{color:var(--soft);font-size:.72rem}
+  .namemsg{min-height:1em;margin:.2em 0!important;font-size:.85rem;color:var(--gold)!important}
+  .board{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+  .board li{display:flex;justify-content:space-between;gap:8px;background:var(--card);border-radius:12px;padding:5px 12px;font-weight:700;color:var(--ink)}
+  .board li b{color:var(--gold);white-space:nowrap}
+  .board li small{color:var(--soft);font-weight:700;margin-left:6px}
+  .board li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .board li.me{outline:2px solid var(--pink)}
+  .board li.empty{justify-content:center;color:var(--soft);font-weight:500}
   kbd{background:var(--card);border-radius:6px;padding:0 6px;font-family:inherit;font-weight:700;color:var(--ink)}
   .shelf{margin-top:22px;background:var(--bg2);border-radius:22px;padding:12px 14px 16px}
   .shelf h2{margin:0 0 4px;font-size:1.25rem}
@@ -156,6 +171,13 @@
         <div class="vsrow" id="overTeams"></div>
         <p id="overText"></p>
         <div class="stats" id="overStats"></div>
+        <p class="ptsline" id="overPts"></p>
+        <form class="nameform" id="nameForm" hidden autocomplete="off">
+          <label for="nameIn">Add your pickle points to the leaderboard</label>
+          <div><input id="nameIn" name="nick" type="text" maxlength="10" placeholder="Nickname" spellcheck="false" autocapitalize="off" inputmode="text"><button type="submit">Save</button></div>
+          <small>Use a nickname, not your real name. Letters and numbers only.</small>
+        </form>
+        <p class="namemsg" id="nameMsg" aria-live="polite"></p>
         <div class="overbtns">
           <button class="big" id="againBtn" type="button">Rematch</button>
           <button class="big alt" id="changeBtn" type="button">Change team or court</button>
@@ -172,6 +194,11 @@
   <p class="keys">Move: <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, or click the court. Shots: <kbd>Z</kbd> dink, <kbd>X</kbd> or <kbd>Space</kbd> drive, <kbd>C</kbd> lob. Hold an arrow while you hit to aim. Press a shot just as the ball reaches you for a <b>Perfect</b> hit!</p>
   <p class="tapnote">Touch the court to run there. Tap a shot button just as the ball reaches you (the ring glows) for a <b>Perfect</b> hit!</p>
 
+  <section class="shelf">
+    <h2>🏆 Leaderboard</h2>
+    <p id="boardSub">Top 10 pickle points from everyone. Points you win score 100 on Easy, 200 on Medium and 300 on Hard, winning the game adds 1,000 (×2 Medium, ×3 Hard), plus bonuses for perfect hits, winners, aces and long rallies.</p>
+    <ol class="board" id="board"><li class="empty">Loading…</li></ol>
+  </section>
   <section class="shelf">
     <h2>⭐ Your record</h2>
     <div class="best"><div>Wins<b id="stWins">0</b></div><div>Games<b id="stGames">0</b></div><div>Longest rally<b id="stRally">0</b></div><div>Perfect hits<b id="stPerfect">0</b></div></div>
