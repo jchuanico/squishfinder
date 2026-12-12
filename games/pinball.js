@@ -148,10 +148,50 @@
   sensor(524, 425, 22, "orbitR");
   sensor(32, 905, 20, "outL"); sensor(528, 905, 20, "outR");
   sensor(72, 765, 16, "inlane", { i: 0 }); sensor(488, 765, 16, "inlane", { i: 1 });
+  // ramp mouths are added after RAMPS below
   // flippers: angle 0 = flat, positive = down. Left flipper points right (dir 1), right flipper points left (dir -1)
   function flipper(px, py, dir) { return { px: px, py: py, dir: dir, len: 86, rp: 13, rt: 7, rest: 0.5, up: -0.45, ang: 0.5, av: 0, pressed: false }; }
   var flips = [flipper(175, 905, 1), flipper(385, 905, -1)];
   var PLX = 569, PLY = 978; // plunger tip at rest (x is the lane centre)
+  /* Ramps (added 2026-12-12): raised wire ramps the ball rides on a fixed path, above everything on the playfield.
+     A shot that enters a ramp mouth moving up fast enough (RAMP_MIN) is carried along the path and dropped into the
+     opposite inlane, so each ramp feeds the other flipper. Too slow and the ball rolls back out of the mouth.
+     The mouths sit either side of the heart, where centre shots from the flippers cross (found by sweeping shots).
+     Rainbow Ramp: up the left, over the bumpers, down the right side. Cloud Loop: up the right, around the top,
+     through a loop-the-loop, down the left side. The two cross over each other. */
+  var RAMP_MIN = 850;
+  function spline(cp, per) {
+    var out = [];
+    for (var i = 0; i < cp.length - 1; i++) {
+      var p0 = cp[Math.max(0, i - 1)], p1 = cp[i], p2 = cp[i + 1], p3 = cp[Math.min(cp.length - 1, i + 2)];
+      for (var k = 0; k < per; k++) {
+        var t = k / per, t2 = t * t, t3 = t2 * t;
+        out.push([0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+                  0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)]);
+      }
+    }
+    out.push(cp[cp.length - 1]); return out;
+  }
+  function makeRamp(name, cp, cols, o) {
+    var pts = spline(cp, 14), L = [0];
+    for (var i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    // rails: the path offset to each side
+    var railA = [], railB = [];
+    for (var j = 0; j < pts.length; j++) {
+      var a = pts[Math.max(0, j - 1)], b = pts[Math.min(pts.length - 1, j + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
+      railA.push([pts[j][0] - dy / d * 13, pts[j][1] + dx / d * 13]); railB.push([pts[j][0] + dy / d * 13, pts[j][1] - dx / d * 13]);
+    }
+    var r = { name: name, pts: pts, L: L, len: L[L.length - 1], railA: railA, railB: railB, cols: cols, flash: 0 };
+    for (var k in o) r[k] = o[k]; return r;
+  }
+  var RAMPS = [
+    makeRamp("RAINBOW RAMP", [[238, 515], [226, 440], [205, 360], [186, 290], [194, 226], [250, 212], [330, 212], [400, 222], [446, 262], [462, 340],
+      [464, 440], [465, 540], [470, 620], [484, 690]], ["#ff7fae", "#ffd166"], { i: 0 }),
+    makeRamp("CLOUD LOOP", [[322, 515], [338, 440], [372, 360], [410, 280], [446, 195], [446, 115], [400, 72], [320, 58], [240, 64], [178, 92],
+      [136, 132], [104, 172], [110, 214], [146, 222], [160, 190], [140, 160], [106, 168], [90, 210], [86, 290], [86, 390], [86, 490], [84, 590], [76, 690]],
+      ["#c9b6ff", "#7dffe0"], { i: 1 })
+  ];
+  RAMPS.forEach(function (r) { sensor(r.pts[0][0], r.pts[0][1], 22, "ramp", { ramp: r }); });
 
   /* =========================== state =========================== */
   var cv = $("game"), cx = cv.getContext("2d"), staticC = document.createElement("canvas"), scale = 1, dpr = 1;
@@ -186,7 +226,7 @@
       score: 0, ball: 1, maxBall: 3, extra: 0, mult: 1, lanes: [false, false, false], inlanes: [false, false],
       locks: 0, lockLit: false, multiball: false, jackpot: 25000, jackpots: 0, hugs: 0, hugged: [], seen: {},
       ebLit: false, kickback: true, saveT: 0, saveArmed: false, tilt: 0, tilted: false, frenzyT: 0, frenzyHits: 0, frenzyNeed: 25,
-      spins: 0, superSpinT: 0, combo: 0, comboT: 0, skillLane: 0, skillLive: false, skills: 0, bonus: 0, sq: null, ending: 0
+      ramps: 0, rampChain: 0, rampLast: -1, rampT: 0, spins: 0, superSpinT: 0, combo: 0, comboT: 0, skillLane: 0, skillLive: false, skills: 0, bonus: 0, sq: null, ending: 0
     };
     balls = []; pending = []; parts = []; popups = []; msgs = [];
     drops.forEach(function (d) { d.on = true; });
@@ -249,6 +289,10 @@
           game.kickback = false; b.vx = rnd(-20, 20); b.vy = -2300; b.x = 32; Snd.fx("kick"); shake = 6;
           msg("KICKBACK!", "", "#7dffe0", 1.2); burst(32, 900, 18, ["#7dffe0", "#fff"]);
         }
+        break;
+      case "ramp":
+        if (b.vy < -RAMP_MIN) enterRamp(b, s.ramp);
+        else if (b.vy < 0) { b.vy = Math.abs(b.vy) * 0.35; b.vx *= 0.5; Snd.fx("rubber", 600); } // too weak: rolls back out
         break;
       case "saucer": break; // handled by capture()
     }
@@ -320,6 +364,41 @@
     }
   }
 
+  /* =========================== ramps =========================== */
+  function enterRamp(b, r) {
+    killSkill();
+    var v = clamp(Math.hypot(b.vx, b.vy) * 0.75, 900, 1500);
+    b.ramp = { r: r, s: 0, v: v }; b.x = r.pts[0][0]; b.y = r.pts[0][1]; r.flash = 0.25; Snd.fx("launch", 0.6);
+  }
+  function rideRamp(b) {
+    var q = b.ramp, r = q.r, L = r.L, i = 0;
+    while (i < L.length - 2 && L[i + 1] < q.s) i++;
+    var a = r.pts[i], c = r.pts[i + 1], seg = (L[i + 1] - L[i]) || 1, t = clamp((q.s - L[i]) / seg, 0, 1);
+    var dx = (c[0] - a[0]) / seg, dy = (c[1] - a[1]) / seg;
+    q.v = clamp(q.v + 1100 * dy * STEP, 600, 1700); // downhill (dy > 0 on screen) speeds up, uphill slows down
+    q.s += q.v * STEP;
+    b.x = a[0] + (c[0] - a[0]) * t; b.y = a[1] + (c[1] - a[1]) * t; b.vx = dx * q.v; b.vy = dy * q.v; b.spin = q.v / R * 0.5;
+    if (q.s >= r.len) {
+      var e = r.pts[r.pts.length - 1], p = r.pts[r.pts.length - 3], ed = Math.hypot(e[0] - p[0], e[1] - p[1]) || 1, out = Math.min(q.v, 650);
+      b.ramp = null; b.x = e[0]; b.y = e[1]; b.vx = (e[0] - p[0]) / ed * out; b.vy = (e[1] - p[1]) / ed * out; b.inside = {}; b.cool = 0.2;
+      rampMade(b, r);
+    }
+  }
+  function rampMade(b, r) {
+    if (!game || game.tilted) return;
+    // alternate the two ramps (each one feeds the other flipper) within 6 s to build a chain
+    if (game.rampT > 0 && game.rampLast !== r.i) game.rampChain = Math.min(game.rampChain + 1, 5); else game.rampChain = 0;
+    game.rampLast = r.i; game.rampT = 6; game.ramps++; game.bonus += 1000;
+    var pts = 5000 + 2500 * game.rampChain + (game.multiball ? 10000 : 0);
+    add(pts, b.x + (r.i ? 40 : -40), b.y - 40);
+    msg(r.name + "!", game.rampChain ? "CHAIN ×" + (game.rampChain + 1) + "  +" + fmt(pts) : "+" + fmt(pts), r.cols[1], 1.4);
+    Snd.fx("combo", game.rampChain + 1); burst(b.x, b.y - 10, 16, r.cols.concat("#fff"), "star"); r.flash = 0.6;
+    if (game.ramps % 4 === 0) {
+      if (game.mult < 6) { game.mult++; msg("RAMP MASTER!", "Bonus " + game.mult + "×", "#ffd166", 2); } else { add(15000, 290, 300); msg("RAMP MASTER!", "+15,000", "#ffd166", 2); }
+      Snd.fx("award"); flashMarquee(); updHud();
+    }
+  }
+
   /* =========================== physics =========================== */
   function resolve(b, nx, ny, pen, e, vcx, vcy, kind, obj) {
     b.x += nx * pen; b.y += ny * pen;
@@ -366,7 +445,7 @@
   }
   function ballHit(a, b) {
     var ex = b.x - a.x, ey = b.y - a.y, d2 = ex * ex + ey * ey, rr = 2 * R;
-    if (d2 >= rr * rr || a.held || b.held) return;
+    if (d2 >= rr * rr || a.held || b.held || a.ramp || b.ramp) return;
     var d = Math.sqrt(d2) || 1e-6, nx = ex / d, ny = ey / d, pen = (rr - d) / 2;
     a.x -= nx * pen; a.y -= ny * pen; b.x += nx * pen; b.y += ny * pen;
     var vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (vn >= 0) return;
@@ -382,6 +461,7 @@
   }
   function stepBall(b) {
     if (b.held > 0) return;
+    if (b.ramp) { rideRamp(b); return; }
     b.vy += G * STEP;
     var sp = b.vx * b.vx + b.vy * b.vy; if (sp > VMAX * VMAX) { var k = VMAX / Math.sqrt(sp); b.vx *= k; b.vy *= k; }
     b.x += b.vx * STEP; b.y += b.vy * STEP;
@@ -404,8 +484,8 @@
   /* Table slope. Lowering a real table's angle scales gravity by k; with every kick scaled by sqrt(k) the ball follows
      exactly the same paths, only slower. That is the same as running the ball's world at PACE = sqrt(k) speed, so the
      whole table plays slower while the lanes, ramps and skill shot stay where they are. 1 = the original (steep) table;
-     0.78 is like gravity at about 60% (a noticeably flatter table). Timers (ball save, saucer hold) stay in real time. */
-  var PACE = 0.78, physAcc = 0;
+     0.72 is like gravity at about half (flatter again on 2026-12-12; was 0.78). Timers (ball save, saucer hold) stay in real time. */
+  var PACE = 0.72, physAcc = 0;
   function physics(dt) {
     physAcc += dt * PACE;
     var n = Math.floor(physAcc / STEP); physAcc -= n * STEP;
@@ -455,6 +535,8 @@
     // timers
     if (game.saveT > 0) game.saveT -= dt;
     if (game.comboT > 0) { game.comboT -= dt; if (game.comboT <= 0) game.combo = 0; }
+    if (game.rampT > 0) { game.rampT -= dt; if (game.rampT <= 0) game.rampChain = 0; }
+    RAMPS.forEach(function (r) { if (r.flash > 0) r.flash -= dt; });
     if (game.frenzyT > 0) game.frenzyT -= dt;
     if (game.superSpinT > 0) game.superSpinT -= dt;
     game.tilt = Math.max(0, game.tilt - dt * 0.45);
@@ -591,9 +673,9 @@
   var INS = {
     hug: LANES.map(function (x, i) { return { x: x, y: 190, t: "HUG"[i] }; }),
     mult: [2, 3, 4, 5, 6].map(function (m, i) { return { x: 216 + i * 32, y: 790, t: m + "×" }; }),
-    lock: [0, 1, 2].map(function (i) { return { x: 104 + i * 21, y: 482 }; }),
+    lock: [0, 1, 2].map(function (i) { return { x: 118 + i * 21, y: 482 }; }),
     eb: { x: 168, y: 440 }, kick: { x: 32, y: 850 }, again: { x: 280, y: 862 }, jack: { x: 290, y: 615 },
-    orbL: { x: 37, y: 560 }, orbR: { x: 524, y: 560 }, drop: { x: 455, y: 490 }, hugDots: [-22, 0, 22]
+    orbL: { x: 37, y: 560 }, orbR: { x: 524, y: 560 }, drop: { x: 425, y: 490 }, hugDots: [-22, 0, 22]
   };
   function lamp(c, x, y, r, col, on, label, lsize) {
     c.save();
@@ -679,10 +761,31 @@
     c.fillStyle = g; shape(0, 0); c.fill(); c.strokeStyle = "#ff5c97"; c.lineWidth = 3; c.stroke();
     c.fillStyle = "#ff5c97"; c.beginPath(); c.arc(f.px, f.py, 5, 0, 6.283); c.fill();
   }
+  function drawRamp(c, r, gm, blink) {
+    function line(p, col, w) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (var i = 1; i < p.length; i++) c.lineTo(p[i][0], p[i][1]); c.stroke(); }
+    c.save(); c.lineCap = "round"; c.lineJoin = "round";
+    // shadow on the playfield, then posts every ~110 px, then the two wire rails
+    c.translate(6, 10); line(r.railA, "rgba(10,5,25,.22)", 5); line(r.railB, "rgba(10,5,25,.22)", 5); c.translate(-6, -10);
+    for (var d = 60; d < r.len - 40; d += 110) {
+      var k = 0; while (k < r.L.length - 1 && r.L[k] < d) k++;
+      var a = r.railA[k], b = r.railB[k];
+      c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = 2; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+    }
+    var glow = r.flash > 0;
+    if (glow) { c.shadowColor = r.cols[1]; c.shadowBlur = 18; }
+    line(r.railA, glow ? "#fff" : r.cols[0], 4); line(r.railB, glow ? "#fff" : r.cols[1], 4);
+    c.shadowBlur = 0; line(r.railA, "rgba(255,255,255,.55)", 1.2); line(r.railB, "rgba(255,255,255,.55)", 1.2);
+    // mouth: a lit arrow that blinks mint when this ramp continues a chain
+    var m = r.pts[0], n = r.pts[3], ang = Math.atan2(n[1] - m[1], n[0] - m[0]) + Math.PI / 2;
+    var next = gm.rampT > 0 && gm.rampLast !== r.i;
+    arrow(c, m[0], m[1] + 26, ang, next ? MINT : r.cols[0], next ? blink : !!game);
+    c.fillStyle = "rgba(29,20,51,.75)"; rrect(m[0] - 14, c, m[1] - 6, 28, 8, 4); c.fill(); c.strokeStyle = r.cols[0]; c.lineWidth = 2; c.stroke();
+    c.restore();
+  }
   function drawBall(c, b) {
-    var s = R * 3.0;
-    c.fillStyle = "rgba(10,5,25,.35)"; c.beginPath(); c.ellipse(b.x + 4, b.y + 7, R * 1.05, R * 0.8, 0, 0, 6.283); c.fill();
-    c.save(); c.translate(b.x, b.y);
+    var s = R * 3.0, up = b.ramp ? 1.18 : 1;
+    c.fillStyle = b.ramp ? "rgba(10,5,25,.25)" : "rgba(10,5,25,.35)"; c.beginPath(); c.ellipse(b.x + (b.ramp ? 7 : 4), b.y + (b.ramp ? 12 : 7), R * 1.05, R * 0.8, 0, 0, 6.283); c.fill();
+    c.save(); c.translate(b.x, b.y); if (up !== 1) c.scale(up, up);
     if (b.squash > 0.02) { var q = Math.min(0.38, b.squash * 0.38); c.rotate(b.sqa); c.scale(1 - q, 1 + q * 0.6); c.rotate(-b.sqa); }
     c.rotate(b.rot);
     var im = artFor(b.sq, b.happy > 0 ? "happy" : "open");
@@ -763,7 +866,10 @@
     if (plunger.pull > 0) { c.fillStyle = "rgba(255,255,255,.15)"; c.fillRect(551, 760, 6, 200); c.fillStyle = plunger.pull > 0.9 ? GOLD : MINT; c.fillRect(551, 960 - plunger.pull * 200, 6, plunger.pull * 200); }
     // flippers + balls
     flips.forEach(function (f) { drawFlipper(c, f); });
-    balls.forEach(function (b) { drawBall(c, b); });
+    balls.forEach(function (b) { if (!b.ramp) drawBall(c, b); });
+    // ramps sit above the playfield; the Cloud Loop crosses over the Rainbow Ramp
+    drawRamp(c, RAMPS[0], gm, blink); balls.forEach(function (b) { if (b.ramp && b.ramp.r === RAMPS[0]) drawBall(c, b); });
+    drawRamp(c, RAMPS[1], gm, blink); balls.forEach(function (b) { if (b.ramp && b.ramp.r === RAMPS[1]) drawBall(c, b); });
     // particles
     parts.forEach(function (p) {
       var a = 1 - p.t / p.life; if (a <= 0) return; c.globalAlpha = a; c.fillStyle = p.c;
@@ -887,5 +993,5 @@
   SQ.forEach(function (s) { artFor(s, "open"); });
   if (document.fonts && document.fonts.load) document.fonts.load('800 40px "Baloo 2"').then(function () { buildStatic(); });
   updBest(); resize(); requestAnimationFrame(frame); loadBoard();
-  window.__pin = { get PACE() { return PACE; }, set PACE(v) { PACE = v; }, get game() { return game; }, balls: function () { return balls; }, flips: flips, physics: physics, tick: tick, newBall: newBall, setFlip: setFlip, plunger: plunger, LV: LV };
+  window.__pin = { RAMPS: RAMPS, get PACE() { return PACE; }, set PACE(v) { PACE = v; }, get game() { return game; }, balls: function () { return balls; }, flips: flips, physics: physics, tick: tick, newBall: newBall, setFlip: setFlip, plunger: plunger, LV: LV };
 })();
