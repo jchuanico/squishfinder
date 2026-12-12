@@ -629,7 +629,10 @@
   /* ---------------- events (one delegated listener) ---------------- */
   app.addEventListener("click", function (e) {
     var buy = e.target.closest("a[data-buy]");
-    if (buy) { track(["buy_" + buy.dataset.buy, "buy_" + buy.dataset.id]); return; }
+    if (buy) {
+      var at = buy.closest(".wish-item") ? "wish" : buy.closest(".mini-buy") ? "list" : "result"; // where the click happened (see stats)
+      track(["buy_" + buy.dataset.buy, "buy_" + buy.dataset.id, "buy_at_" + at]); return;
+    }
     var t = e.target.closest("button");
     if (!t) return;
     // browsers only allow audio after a tap: start music on first quiz start unless muted
