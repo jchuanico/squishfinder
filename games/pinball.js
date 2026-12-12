@@ -194,7 +194,7 @@
     updHud();
   }
   function serve() {
-    var b = newBall(PLX, PLY - R - 2, 0, 0, game.sq || null); b.lane = true; game.sq = b.sq;
+    var b = newBall(PLX, PLY - R - 2, 0, 0, game.sq || null); b.lane = true; game.sq = b.sq; game.meet = b.sq;
     game.skillLive = true; game.saveArmed = true; plunger.pull = 0;
   }
 
@@ -315,7 +315,7 @@
       game.hugs = 0; game.hugged.push(b.sq); game.bonus += 3000; add(15000, heart.x, heart.y - 50);
       msg("HUGGED " + b.sq.name.replace(/ the .*/, "").toUpperCase() + "!", "Here comes a new squish", "#ff9cc2", 2.2); Snd.fx("hug");
       burst(b.x, b.y, 36, ["#ff7fae", "#ffd166", "#fff", "#c9b6ff"], "heart");
-      b.sq = pickSquish(); game.sq = b.sq; b.happy = 2;
+      b.sq = pickSquish(); game.sq = b.sq; game.meet = b.sq; b.happy = 2;
       if (game.hugged.length % 3 === 0) { game.ebLit = true; msg("EXTRA BALL LIT", "Shoot the Sleepy Cloud", "#ffd166", 2.2); }
     }
   }
@@ -498,6 +498,7 @@
       (hugs ? "<br>You hugged " + hugs + " squish" + (hugs > 1 ? "es" : "") + ":" : "<br>Hit the heart 3 times to hug a squish!");
     $("overGot").innerHTML = game.hugged.map(function (q) { return window.squishSVG ? window.squishSVG(q, "happy") : ""; }).join("");
     $("nameForm").hidden = !(s > 0); $("nameMsg").textContent = ""; $("nameIn").value = load("sf_pin_name", "");
+    if (window.showMeet) showMeet(game.hugged[game.hugged.length - 1] || game.meet, "pinball");
     $("over").hidden = false; updBest(); track({ ev: "pin_over" });
     setTimeout(function () { try { (s > 0 ? $("nameIn") : $("againBtn")).focus({ preventScroll: true }); } catch (e) {} }, 50);
   }

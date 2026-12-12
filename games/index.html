@@ -74,6 +74,16 @@
   .play{margin-top:10px;align-self:stretch;text-align:center;font-weight:800;font-size:1.15rem;border-radius:999px;padding:8px 0;color:#fff;
     background:linear-gradient(180deg,#ff9cc2,var(--pink2));box-shadow:0 5px 0 #b23d6d}
   .game:hover .play{filter:brightness(1.06)}
+  .quizband{display:flex;align-items:center;gap:14px;margin-top:26px;padding:14px 18px;border-radius:26px;text-decoration:none;color:#4a3b5c;
+    background:linear-gradient(135deg,#ffe3ef,#fff3c9);box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .15s ease}
+  .quizband:hover,.quizband:focus-visible{transform:translateY(-3px)}
+  .quizband:focus-visible{outline:3px solid #ffd166;outline-offset:3px}
+  .qb-art{display:flex;align-items:flex-end;flex:none}
+  .qb-art svg{width:64px;height:64px}.qb-art svg+svg{width:50px;height:50px;margin-left:-12px}
+  .qb-txt{display:flex;flex-direction:column;line-height:1.3}
+  .qb-txt b{font-size:1.25rem;color:#d9568a}
+  .qb-go{margin-left:auto;flex:none;font-weight:800;background:#ff5c97;color:#fff;border-radius:999px;padding:8px 18px;box-shadow:0 3px 0 #b23d6d;white-space:nowrap}
+  @media (max-width:560px){.quizband{flex-wrap:wrap;justify-content:center;text-align:center}.qb-txt{flex:1 1 100%}.qb-go{margin:0 auto}}
   .more{margin-top:30px}
   .more h2{font-size:1.25rem;margin:0 0 8px}
   .links{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -129,6 +139,12 @@
     </a>
   </div>
 
+  <a class="quizband" href="/?from=arcade-band">
+    <span class="qb-art" data-qb="archie,cam,wendy"></span>
+    <span class="qb-txt"><b>Which Squishmallow are you?</b><span>Take the free 1-minute quiz and meet your perfect squish match.</span></span>
+    <span class="qb-go">Take the quiz ✨</span>
+  </a>
+
   <section class="more">
     <h2>More from Squish Finder</h2>
     <div class="links">
@@ -150,6 +166,9 @@
   function set(id, what, text) { var b = card(id).querySelector("[data-" + what + "]"); b.textContent = text; b.title = text; } // textContent: nicknames are never HTML
 
   // squish art on each card (built from our own art, never from user data)
+  [].forEach.call(document.querySelectorAll("[data-qb]"), function (a) {
+    a.innerHTML = a.getAttribute("data-qb").split(",").map(function (id, i) { return byId[id] && window.squishSVG ? window.squishSVG(byId[id], i ? "wink" : "happy") : ""; }).join("");
+  });
   [].forEach.call(document.querySelectorAll(".art[data-sq]"), function (a) {
     var floor = a.querySelector(".floor");
     a.getAttribute("data-sq").split(",").forEach(function (id) {

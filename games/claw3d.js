@@ -926,6 +926,7 @@ function gameOver() {
   el.nameForm.hidden = !(game.pts > 0);
   el.nameMsg.textContent = "";
   el.nameIn.value = load("sf_claw3d_name", "");
+  if (window.showMeet) window.showMeet(game.got.length ? game.got[game.got.length - 1].s : null, "claw");
   el.over.hidden = false; updatePad();
   track({ ev: "claw_over" });
   setTimeout(() => { try { (game.pts > 0 ? el.nameIn : el.again).focus({ preventScroll: true }); } catch (e) {} }, 50);

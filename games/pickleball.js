@@ -1225,6 +1225,7 @@
       $("overStats").innerHTML = "<span>Longest rally <b>" + S.longest + "</b></span><span>Perfect hits <b>" + S.perfects + "</b></span><span>Your winners <b>" + S.winners + "</b></span><span>Your aces <b>" + S.aces + "</b></span>";
       $("overPts").textContent = S.pts > 0 ? "🥒 " + S.pts.toLocaleString("en-US") + " pickle points" : "";
       $("nameForm").hidden = !(S.pts > 0); $("nameMsg").textContent = ""; $("nameIn").value = load("sf_pickle_name", "");
+      if (window.showMeet) showMeet(human.sq, "pickleball");
       $("over").hidden = false; Snd.stop(); Snd.stopAmb();
       setTimeout(() => { try { (S.pts > 0 ? $("nameIn") : $("againBtn")).focus({ preventScroll: true }); } catch (e) {} }, 50);
     }, 1800);

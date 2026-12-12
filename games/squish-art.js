@@ -183,4 +183,11 @@
       back + body + belly + front + (B ? "" : cheeks + eyes + mouth) + "</svg>";
   }
   window.squishSVG = squishSVG;
+  // game-over "Meet your squish" link -> /squishes/<slug>?from=<game> (the profile page has the buy buttons)
+  window.showMeet = function (s, from) {
+    var a = document.getElementById("meetLink"); if (!a) return;
+    if (!s || !s.name) { a.hidden = true; return; }
+    a.href = "/squishes/" + s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "?from=" + from;
+    a.textContent = "💗 Meet " + s.name + " ›"; a.hidden = false;
+  };
 })();

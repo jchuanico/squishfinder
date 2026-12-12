@@ -85,6 +85,7 @@
   .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 10px;font-size:.88rem;color:var(--soft);margin:4px 0}
   .stats b{color:var(--ink)}
   .overlink{margin-top:10px;font-weight:700;font-size:.9rem;color:#ffb3d1}
+  .overlink.meet{display:block;font-size:1rem;color:#ffd166}.overlink.meet[hidden]{display:none}
   .pad{display:grid;grid-template-columns:repeat(3,1fr);width:min(560px,100%);margin:10px auto 0;gap:8px}
   .pad button{font:inherit;font-weight:800;border:0;color:#fff;cursor:pointer;height:58px;border-radius:18px;font-size:1.05rem;line-height:1;
     touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -182,6 +183,7 @@
           <button class="big" id="againBtn" type="button">Rematch</button>
           <button class="big alt" id="changeBtn" type="button">Change team or court</button>
         </div>
+        <a class="overlink meet" id="meetLink" hidden></a>
         <a class="overlink" href="/?from=pickleball">🧸 Which Squishmallow are you? Take the quiz</a>
       </div>
     </div>

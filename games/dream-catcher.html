@@ -104,6 +104,7 @@
   .nameform small{color:var(--soft);font-size:.72rem}
   .namemsg{min-height:1em;margin:.2em 0!important;font-size:.85rem;color:var(--gold)!important}
   .overlink{margin-top:10px;font-weight:700;font-size:.9rem;color:#ffb3d1}
+  .overlink.meet{display:block;font-size:1rem;color:#ffd166}.overlink.meet[hidden]{display:none}
   .board{list-style:none;margin:0;padding:0;display:grid;gap:4px}
   .board li{display:flex;justify-content:space-between;gap:8px;background:var(--card);border-radius:12px;padding:5px 12px;font-weight:700}
   .board li b{color:var(--gold);white-space:nowrap}
@@ -159,6 +160,7 @@
         </form>
         <p class="namemsg" id="nameMsg" aria-live="polite"></p>
         <button class="big" id="againBtn">Play again</button>
+        <a class="overlink meet" id="meetLink" hidden></a>
         <a class="overlink" href="/?from=claw">🧸 Which Squishmallow are you? Take the quiz</a>
       </div>
     </div>
