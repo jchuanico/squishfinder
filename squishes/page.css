@@ -28,3 +28,9 @@ a.card .note{line-height:1.25;margin-top:2px}
 @media (max-width:640px){ .traits th{width:42%} .panel{padding:14px}
   .logo{white-space:nowrap} .top .chip{padding:6px 10px;font-size:.85rem;white-space:nowrap} }
 @media (max-width:420px){ .top-actions .chip:first-child{display:none} }
+
+/* buy buttons sit right under the name; quiz nudge for visitors who are not sure yet */
+.detail .buy-row{margin:4px 0 6px}
+.quiz-nudge{margin:4px 0 10px;font-size:.95rem;color:var(--soft)}
+.quiz-nudge a{font-weight:800;white-space:nowrap}
+@media (max-width:640px){ .detail .poses{display:none} }

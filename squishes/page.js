@@ -48,6 +48,10 @@
   } catch (e) {}
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("a[data-buy]");
-    if (a) track(["buy_" + a.dataset.buy, "buy_" + a.dataset.id]);
+    if (!a) return;
+    // where the click happened: a squish page (reached from a game or not), the gift guide, or another page
+    var path = location.pathname, at = /\/squishes\//.test(path) ? (/[?&]from=(claw|pinball|pickleball)/.test(location.search) ? "game" : "page")
+      : /gift-guide/.test(path) ? "guide" : "other";
+    track(["buy_" + a.dataset.buy, "buy_" + a.dataset.id, "buy_at_" + at]);
   });
 })();
