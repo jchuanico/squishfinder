@@ -94,7 +94,7 @@
     document.getElementById("tiles").innerHTML = tiles.map(function (x) { return "<div class='tile'><span>" + x[0] + "</span><b>" + x[1] + "</b><i>" + x[2] + "</i></div>"; }).join("");
     table("src", prefixed(t, "src_", function (s) { return s.charAt(0).toUpperCase() + s.slice(1); }), "Source");
     table("stores", [["🇨🇦 Amazon.ca", t.buy_ca || 0], ["🇺🇸 Amazon.com", t.buy_com || 0]], "Store");
-    var WHERE = { result: "🎉 Quiz result", list: "📋 Quiz match list", wish: "🎄 Shared wish list", page: "🧸 Squish page", game: "🕹️ Squish page from a game", guide: "🎁 Gift guide", other: "📄 Other pages" };
+    var WHERE = { result: "🎉 Quiz result", list: "📋 Quiz match list", wish: "📝 Shared wish list", page: "🧸 Squish page", game: "🕹️ Squish page from a game", guide: "🎁 Gift guide", other: "📄 Other pages" };
     table("where", prefixed(t, "buy_at_", function (k) { return WHERE[k]; }), "Placement (tracked from Dec 12)");
     table("picks", prefixed(t, "pick_", function (id) { return names[id]; }).slice(0, 10), "Squish");
     table("buys", prefixed(t, "buy_", function (id) { return names[id]; }).slice(0, 10), "Squish");

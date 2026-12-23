@@ -138,17 +138,33 @@ window.QUESTIONS = [
     { t: "A dino or a legend", e: "🦖", p: ["danny", "benny"] } ] }
 ];
 
-/* ============ CHRISTMAS LOOK (Nov 27 - Dec 25) ============
-   window.squishXmas(s) -> { back, front } SVG bits in the 200x200 art space, or null when the season is off.
+/* ============ SEASONAL LOOKS (they switch themselves by the visitor's date) ============
+   Christmas        Nov 27 - Dec 25
+   New Year         Dec 26 - Jan 9
+   New Year -> Valentine's   Jan 10 - Jan 31: each day another squish or two swaps its party gear for hearts
+   Valentine's      Feb 1 - Feb 14, then no season until Nov 27
+   Preview any day with ?day=2027-01-20. window.SEASON = { id, mix, emoji }; id is what the page wording uses,
+   mix (0..1) is how far New Year has turned into Valentine's.
+   window.squishXmas(s) -> { back, front } SVG bits in the 200x200 art space for the current season, or null.
+   (The name and the "xmas" svg class date from the first season; the class just means "already dressed".)
    app.js adds them inside squishSVG; pages with pre-built art (squish pages, gift guide) get them on load below.
-   Each squish gets the accessory that fits its shape (ears, horns, fins, cones). ?xmas=1 / ?xmas=0 forces it. */
+   Each squish gets the accessory that fits its shape (ears, horns, fins, cones). ?xmas=1 forces Christmas,
+   ?xmas=0 turns every seasonal look off (use that when generating pins, reels or pages). */
 (function () {
-  var on = (function () {
+  var S = (function () {
     var m = /[?&]xmas=([01])/.exec(location.search);
-    if (m) return m[1] === "1";
-    var d = new Date(), mo = d.getMonth(), day = d.getDate();
-    return (mo === 10 && day >= 27) || (mo === 11 && day <= 25);
+    if (m) return { id: m[1] === "1" ? "xmas" : "", mix: 0 };
+    var p = /[?&]day=(\d{4})-(\d\d)-(\d\d)/.exec(location.search), d = p ? new Date(+p[1], p[2] - 1, +p[3]) : new Date();
+    var md = (d.getMonth() + 1) * 100 + d.getDate(); // Jan 10 -> 110, Dec 25 -> 1225
+    if (md >= 1127 && md <= 1225) return { id: "xmas", mix: 0 };
+    if (md >= 1226 || md <= 109) return { id: "newyear", mix: 0 };
+    if (md <= 131) return { id: md >= 118 ? "valentine" : "newyear", mix: (md - 109) / 23 };
+    if (md >= 201 && md <= 214) return { id: "valentine", mix: 1 };
+    return { id: "", mix: 0 };
   })();
+  S.emoji = { xmas: "🎄", newyear: "🎉", valentine: "💘" }[S.id] || "🎁";
+  window.SEASON = S;
+  var on = S.id === "xmas";
   window.XMAS = on;
   var RED = "#e53b3b", WHITE = "#fffdf9", TRIM = "#e6dbe3", GREEN = "#2f9e5a", GREEN_D = "#24804a", BROWN = "#a8703f";
   function g(x, y, sc, rot, inner) {
@@ -185,6 +201,51 @@ window.QUESTIONS = [
     var one = "M73 52 C67 38 62 26 58 10 M62 30 C54 28 46 22 42 12 M59 19 C64 15 68 10 70 4";
     return '<g stroke="' + BROWN + '" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="' + one + '"/><path d="' + one + '" transform="translate(200 0) scale(-1 1)"/></g>';
   }
+  /* ---- New Year: party hats, midnight scarves, star boppers and star sprigs ---- */
+  var GOLD = "#ffd166", GOLD_D = "#e9a92c";
+  function star(x, y, r, fill) {
+    var p = "";
+    for (var i = 0; i < 10; i++) { var a = Math.PI * i / 5 - Math.PI / 2, k = i % 2 ? r * 0.48 : r; p += (i ? "L" : "M") + (x + k * Math.cos(a)).toFixed(1) + " " + (y + k * Math.sin(a)).toFixed(1); }
+    return '<path d="' + p + 'Z" fill="' + fill + '" stroke="' + fill + '" stroke-width="' + (r * 0.22).toFixed(1) + '" stroke-linejoin="round"/>';
+  }
+  function heart(x, y, sc, fill, rot) {
+    return g(x, y, sc, rot, '<path d="M0 11 C-17 0 -14 -13 -6 -13 C-2 -13 0 -10 0 -7 C0 -10 2 -13 6 -13 C14 -13 17 0 0 11Z" fill="' + fill + '"/><ellipse cx="-6" cy="-7" rx="2.6" ry="1.8" fill="#fff" opacity=".7"/>');
+  }
+  function partyHat(x, y, sc, rot, c, c2) {
+    return g(x, y, sc, rot,
+      '<path d="M-34 0 L-3 -52 Q0 -56 3 -52 L34 0 Q0 12 -34 0Z" fill="' + c + '"/>' +
+      '<path d="M-25 -15 Q-2 -4 24 -17 L17 -28 Q-2 -17 -18 -27Z" fill="' + c2 + '"/><path d="M-11 -39 Q0 -33 11 -39 L6 -47 Q0 -44 -6 -47Z" fill="' + c2 + '"/>' +
+      '<circle cx="-10" cy="-4" r="3" fill="#fff" opacity=".85"/><circle cx="12" cy="-4" r="3" fill="#fff" opacity=".85"/>' +
+      star(0, -57, 11, GOLD));
+  }
+  // headband with two wobbly springs; top(x, y) draws what sits on them
+  function boppers(x, y, sc, rot, band, top) {
+    return g(x, y, sc, rot, '<path d="M-36 6 Q0 -14 36 6" stroke="' + band + '" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+      '<path d="M-18 -4 q-9 -7 -3 -13 q-9 -5 -5 -13 M18 -4 q9 -7 3 -13 q9 -5 5 -13" stroke="' + band + '" stroke-width="3" fill="none" stroke-linecap="round"/>' + top(-27, -40) + top(27, -40));
+  }
+  function starSprig(x, y, sc, rot) {
+    return g(x, y, sc, rot, '<path d="M-8 4 q-14 6 -22 -2 M8 4 q14 6 22 -2" stroke="#a37bff" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+      star(-13, 0, 9, "#ff7fae") + star(13, 0, 9, "#7fd8c0") + star(0, -4, 14, GOLD));
+  }
+  function newYear(L, i) {
+    var C = [["#a37bff", "#ffd166"], ["#ff7fae", "#fffdf9"], ["#3fb8a5", "#ffd166"], ["#5b7cfa", "#ff9ec4"]][i % 4];
+    if (L.kind === "hat") return partyHat(L.x, L.y, L.sc, L.rot, C[0], C[1]);
+    if (L.kind === "scarf") return scarf("#5846b0", GOLD) + star(147, 176, 8, GOLD);
+    if (L.kind === "antlers") return boppers(100, 46, 0.8, 0, "#5846b0", function (x, y) { return star(x, y, 13, GOLD); });
+    return starSprig(L.x, L.y, L.sc, L.rot);
+  }
+  /* ---- Valentine's: heart boppers, big bows, heart scarves and little heart bunches ---- */
+  function bow(x, y, sc, rot) {
+    return g(x, y, sc, rot, '<path d="M0 -4 C-14 -30 -44 -28 -42 -4 C-42 18 -14 16 0 -4 C14 -30 44 -28 42 -4 C42 18 14 16 0 -4Z" fill="#ff5c8a"/>' +
+      '<path d="M-10 -8 Q-22 -16 -31 -9 M10 -8 Q22 -16 31 -9" stroke="#d93b6c" stroke-width="3.5" fill="none" stroke-linecap="round"/>' + heart(0, -3, 0.95, "#e53b5f"));
+  }
+  function valentine(L, i) {
+    if (L.kind === "scarf") return scarf("#ff6f9c", WHITE) + heart(147, 177, 0.62, "#e53b5f");
+    if (L.kind === "holly") return g(L.x, L.y, L.sc, L.rot, heart(-13, 2, 0.8, "#ff9ec4", -14) + heart(13, 2, 0.8, "#ff6f9c", 14) + heart(0, -4, 1.1, "#e53b5f"));
+    if (L.kind === "hat" && i % 2) return bow(L.x, L.y - 4, L.sc, L.rot);
+    var a = L.kind === "antlers";
+    return boppers(a ? 100 : L.x, a ? 46 : L.y - 2, 0.8 * (a ? 1 : L.sc / 0.78), a ? 0 : L.rot / 2, "#ff6f9c", function (x, y) { return heart(x, y, 1.05, "#e53b5f"); });
+  }
   // kind + where it sits in the 200x200 art (x, y, scale, rotation in degrees); automation/coverstudio.html
   // reads the same list through window.squishXmasLook(id) to build 3D versions for reel covers
   var HAT = { kind: "hat", x: 100, y: 56, sc: 0.78, rot: -8 }, ANT = { kind: "antlers", x: 100, y: 44, sc: 0.75, rot: 0 };
@@ -201,17 +262,38 @@ window.QUESTIONS = [
   };
   window.squishXmasLook = function (id) { return on ? LOOK[id] || null : null; };
   window.squishXmasHolly = holly;
+  var IDS = Object.keys(LOOK);
   window.squishXmas = function (s) {
-    var L = on && s && LOOK[s.id];
+    var L = S.id && s && LOOK[s.id];
     if (!L) return null;
+    if (!on) {
+      // the squishes change over in a scattered order (7 and 24 share no factor), all done by Feb 1
+      var i = IDS.indexOf(s.id), turned = (i * 7) % IDS.length < Math.floor(S.mix * IDS.length + 1e-6);
+      return { back: "", front: turned ? valentine(L, i) : newYear(L, i) };
+    }
     if (L.kind === "hat") return { back: "", front: hat(L.x, L.y, L.sc, L.rot) };
     if (L.kind === "scarf") return { back: "", front: scarf(L.c, L.c2) };
     if (L.kind === "antlers") return { back: antlers(), front: holly(L.x, L.y, L.sc, L.rot) };
     return { back: "", front: holly(L.x, L.y, L.sc, L.rot) };
   };
+  // page wording: <span data-season="key">everyday text</span> gets the season's version, if there is one
+  var WORDS = {
+    xmas: { "gift-head": "Christmas shopping? 🎁", "guide-when": " this Christmas", "guide-tip": ", and order early in December so it arrives before the holidays" },
+    newyear: { "gift-head": "Got a gift card to spend? 🎉" },
+    valentine: { "gift-head": "Valentine's Day shopping? 💘", "guide-when": " this Valentine's Day", "guide-tip": ", and order early so it arrives before Valentine's Day" }
+  };
+  var PARTY = ["🎉", "⭐", "💜", "✨", "💛", "🎊", "⭐", "🥳"], LOVE = ["💗", "💘", "💜", "💕", "❤️", "💌", "💖", "💗"];
+  function dressPage() {
+    var w = WORDS[S.id] || {};
+    [].forEach.call(document.querySelectorAll("[data-season]"), function (el) { var t = w[el.getAttribute("data-season")]; if (t) el.textContent = t; });
+    if (!on) [].forEach.call(document.querySelectorAll(".bg span"), function (el, i) {
+      if (i < 8) el.textContent = ((i * 3) % 8 < Math.floor(S.mix * 8 + 1e-6) ? LOVE : PARTY)[i];
+    });
+  }
   // pre-built pages: decorate their art once the page has loaded
-  if (!on) return;
+  if (!S.id) return;
   function decorate() {
+    dressPage();
     var byName = {};
     (window.SQUISHES || []).forEach(function (s) { byName[s.name + " illustration"] = s; });
     [].forEach.call(document.querySelectorAll("svg.squish:not(.xmas)"), function (svg) {

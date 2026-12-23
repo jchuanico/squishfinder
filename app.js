@@ -185,7 +185,7 @@
     var mouth = showMouth ? '<path d="M93 ' + my + ' q3.5 5 7 0 q3.5 5 7 0" stroke="' + ink + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>' : "";
     if (mood === "happy" && showMouth) mouth = '<path d="M92 ' + my + ' q8 11 16 0Z" fill="#ff6b8f" stroke="' + ink + '" stroke-width="2" stroke-linejoin="round"/>';
 
-    // Christmas accessories (Nov 27 - Dec 25, see data.js): antlers behind, hats/scarves/holly on top
+    // seasonal accessories (Christmas, New Year, Valentine's; see data.js)
     var xmas = window.squishXmas ? window.squishXmas(s) : null;
     return '<svg class="squish ' + (cls || "") + (xmas ? " xmas" : "") + '" viewBox="0 0 200 200" role="img" aria-label="' + s.name + ' illustration">' +
       '<ellipse cx="100" cy="186" rx="64" ry="8" fill="rgba(74,59,92,.13)"/>' +
@@ -212,6 +212,7 @@
   /* ---------------- Christmas / wish list (kept on this device; shared as a link like /?wish=cam,glady) ---------------- */
   var WISH_MAX = 8;
   function listName() { var d = new Date(), m = d.getMonth(); return (m === 10 || (m === 11 && d.getDate() <= 25)) ? "Christmas list" : "wish list"; }
+  var SEASON_EMOJI = (window.SEASON && window.SEASON.emoji) || "🎁";
   function wishes() { return (load("lm_wish", []) || []).filter(function (id) { return byId[id]; }); }
   function wishUrl(list) { return location.origin + "/?wish=" + list.join(","); }
   function wishBox(id) {
@@ -231,19 +232,19 @@
     }
     save("lm_wish", list);
     var box = document.getElementById("wishBox"); if (box) box.outerHTML = wishBox(id);
-    if (i < 0) toast("Added to your " + listName() + "! 🎄");
+    if (i < 0) toast("Added to your " + listName() + "! " + SEASON_EMOJI);
   }
   function sendWish() {
     var list = wishes(); if (!list.length) return;
     track("wish_send");
-    share("My Squishmallow " + listName() + " 🎄💗 These are the ones I'd love:", wishUrl(list));
+    share("My Squishmallow " + listName() + " " + SEASON_EMOJI + "💗 These are the ones I'd love:", wishUrl(list));
   }
   // what the grown-up sees when they open the link
   function wishPage(ids) {
     var list = ids.filter(function (id, i) { return byId[id] && ids.indexOf(id) === i; }).slice(0, WISH_MAX);
     if (!list.length) return home();
     track("wish_open");
-    render('<div class="center wish-head"><span class="badge">🎄 A ' + listName() + ' was shared with you</span>' +
+    render('<div class="center wish-head"><span class="badge">' + SEASON_EMOJI + " A " + listName() + ' was shared with you</span>' +
         "<h2>Someone would love one of these!</h2>" +
         '<p class="sub">These are the Squishmallows they picked on Squish Finder. Tap a store to see sizes and prices.</p></div>' +
       '<div class="wish-list">' + list.map(function (id) {
