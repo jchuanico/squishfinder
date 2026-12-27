@@ -30,40 +30,34 @@
   .toplink{color:var(--soft);text-decoration:none;font-weight:700;font-size:.92rem}
   main{max-width:1040px;margin:0 auto;padding:0 16px 28px}
   .hero{text-align:center;padding:18px 0 6px}
-  .hero h1{margin:0;font-size:clamp(2rem,7vw,3.2rem);line-height:1;color:#ffe3ef;text-shadow:0 4px 0 #b23d6d}
+  .hero h1{margin:0;font-size:clamp(2.6rem,9vw,4.6rem);line-height:.95;letter-spacing:-.015em;color:#fff;text-shadow:none}
+  .hero h1 b{display:inline-block;padding:.04em .04em .1em;font-weight:inherit;background:linear-gradient(180deg,#fff 10%,#ffd3ea 44%,#ff6fb2 56%,#ff9fce 94%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 0 #8a1657) drop-shadow(0 6px 0 #4a0f4a) drop-shadow(0 0 26px rgba(255,80,170,.55))}
   .hero h1 span{display:inline-block;animation:bob 2.4s ease-in-out infinite}
   @keyframes bob{50%{transform:translateY(-5px) rotate(-6deg)}}
   .hero p{margin:10px auto 0;max-width:34em;color:var(--soft);font-size:1.05rem}
-  .bulbs{height:8px;max-width:420px;margin:12px auto 0;background:radial-gradient(circle,#ffd166 0 3px,transparent 3.6px) 0 0/20px 8px repeat-x;animation:chase .6s steps(2) infinite;opacity:.85}
+  .bulbs{max-width:420px;margin:14px auto 0;background:radial-gradient(circle,#ffd166 0 3px,transparent 3.6px) 0 0/20px 8px repeat-x;animation:chase .6s steps(2) infinite;opacity:.85}
   @keyframes chase{100%{background-position:20px 0}}
-  @media (prefers-reduced-motion:reduce){.hero h1 span,.bulbs,.game .art svg{animation:none!important}}
+  @media (prefers-reduced-motion:reduce){.hero h1 span,.bulbs{animation:none!important}.game,.art img,.art::after{transition:none!important}}
   .games{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px}
   @media (max-width:900px){.games{grid-template-columns:1fr 1fr}.game:first-child{grid-column:1/-1}}
   @media (max-width:600px){.games{grid-template-columns:1fr}}
-  .game{position:relative;display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:var(--card);text-decoration:none;color:var(--ink);
-    box-shadow:0 8px 0 rgba(0,0,0,.28);transition:transform .15s ease,box-shadow .15s ease}
-  .game:hover,.game:focus-visible{transform:translateY(-4px);box-shadow:0 12px 0 rgba(0,0,0,.28)}
+  .game{position:relative;display:flex;flex-direction:column;border-radius:28px;overflow:hidden;color:var(--ink);text-decoration:none;isolation:isolate;
+    background:linear-gradient(180deg,#3a2478,#21134a);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2),0 2px 0 rgba(0,0,0,.4),0 26px 50px -18px rgba(0,0,0,.85),0 0 60px -18px var(--glow);transition:transform .22s cubic-bezier(.2,.8,.3,1.2),box-shadow .22s}
+  .game:hover,.game:focus-visible{transform:translateY(-8px);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4),0 2px 0 rgba(0,0,0,.4),0 34px 60px -18px rgba(0,0,0,.9),0 0 90px -10px var(--glow)}
   .game:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-  .art{position:relative;height:190px;display:flex;align-items:flex-end;justify-content:center;gap:0;padding-bottom:10px;overflow:hidden}
-  .game:first-child .art{height:210px}
-  .art::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 20%,rgba(255,255,255,.35) 0 2px,transparent 3px) 0 0/34px 34px,
-    radial-gradient(circle at 70% 60%,rgba(255,255,255,.22) 0 1.5px,transparent 2.5px) 0 0/46px 46px;pointer-events:none}
-  .art .floor{position:absolute;left:0;right:0;bottom:0;height:46px}
-  .art svg{position:relative;width:96px;height:96px;filter:drop-shadow(0 6px 4px rgba(0,0,0,.25));animation:hop 2.8s ease-in-out infinite}
-  .art svg:nth-of-type(2){width:118px;height:118px;margin:0 -10px;animation-delay:-.9s;z-index:1}
-  .art svg:nth-of-type(3){animation-delay:-1.8s}
-  @keyframes hop{50%{transform:translateY(-8px)}}
-  .art .prop{position:absolute;font-size:2.4rem;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3))}
-  .art.claw{background:linear-gradient(180deg,#43307a,#8a4fd0 60%,#ff8fbd)}
-  .art.claw .floor{background:linear-gradient(180deg,#ffb3d1,#e57bb0)}
-  .art.pickle{background:linear-gradient(180deg,#7fd6ff,#bfefff 55%,#fff1c4)}
-  .art.pickle .floor{background:linear-gradient(180deg,#3fb08a,#2a8a6a);box-shadow:inset 0 3px 0 #fff}
-  .art.pin{background:linear-gradient(180deg,#1f1745,#4a2a8a 60%,#c25bd6)}
-  .art.pin .floor{background:linear-gradient(180deg,#2b1f5c,#1b1240)}
+  .game[data-game="claw"]{--glow:#ff4fae}.game[data-game="pickle"]{--glow:#2fe0c0}.game[data-game="pin"]{--glow:#8f6bff}
+  .art{position:relative;aspect-ratio:3/3.5;overflow:hidden;background:#150938}
+  .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+  .game:hover .art img{transform:scale(1.055)}
+  .art::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(18,7,50,.1) 40%,rgba(28,13,72,.72) 78%,#2c1a62 100%);pointer-events:none}
+  .art::after{content:"";position:absolute;top:-30%;bottom:-30%;left:-60%;width:34%;z-index:2;transform:skewX(-18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);transition:left .7s;pointer-events:none}
+  .game:hover .art::after{left:130%}
+  @media (max-width:900px) and (min-width:601px){.game:first-child{flex-direction:row}.game:first-child .art{flex:0 0 48%;aspect-ratio:auto;min-height:360px}.game:first-child .art::before{background:none}.game:first-child .body{padding-top:20px}.game .body h2.t{margin-top:0}}
+  @media (max-width:600px){.art{aspect-ratio:1/.92}}
   .badge{position:absolute;top:12px;left:12px;z-index:2;font-weight:800;font-size:.82rem;padding:2px 10px;border-radius:999px;background:var(--gold);color:#4a3b5c;box-shadow:0 3px 0 #c9971f}
   .badge.hot{background:#ff5c97;color:#fff;box-shadow:0 3px 0 #b23d6d}
-  .body{display:flex;flex-direction:column;gap:6px;padding:14px 16px 16px;flex:1}
-  .body h2{margin:0;font-size:1.45rem;line-height:1.1}
+  .body{position:relative;z-index:3;display:flex;flex-direction:column;gap:7px;padding:0 18px 18px;flex:1}
+  .body h2{margin:-54px 0 0;font-size:clamp(1.9rem,3.2vw,2.35rem);font-weight:800;line-height:.95;letter-spacing:-.01em;transform:rotate(-2deg);transform-origin:left;padding:.05em 0 .12em;background:linear-gradient(180deg,#fff 8%,#ffe9a3 42%,#ffb52e 56%,#ff7a3c 96%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 0 #6b1b54) drop-shadow(0 4px 0 #3a0f4a) drop-shadow(0 8px 12px rgba(0,0,0,.6))}
   .body p{margin:0;color:var(--soft);font-size:.95rem;line-height:1.35}
   .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
   .tags span{font-size:.76rem;font-weight:700;border-radius:999px;padding:1px 9px;background:rgba(255,255,255,.08);color:var(--soft)}
@@ -71,9 +65,9 @@
   .facts div{display:flex;justify-content:space-between;gap:8px;background:rgba(0,0,0,.18);border-radius:12px;padding:4px 10px}
   .facts span{color:var(--soft)}
   .facts b{color:var(--gold);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .play{margin-top:10px;align-self:stretch;text-align:center;font-weight:800;font-size:1.15rem;border-radius:999px;padding:8px 0;color:#fff;
-    background:linear-gradient(180deg,#ff9cc2,var(--pink2));box-shadow:0 5px 0 #b23d6d}
-  .game:hover .play{filter:brightness(1.06)}
+  .play{position:relative;overflow:hidden;margin-top:12px;align-self:stretch;text-align:center;font-weight:800;font-size:1.25rem;border-radius:999px;padding:9px 0;color:#fff;text-shadow:0 2px 0 rgba(120,0,60,.55);
+    background:linear-gradient(180deg,#ff9fce 0,#ff4f9a 48%,#f02a7f 52%,#ff5fa5 100%);box-shadow:inset 0 2px 1px rgba(255,255,255,.7),inset 0 -3px 6px rgba(130,0,70,.45),0 5px 0 #93154f,0 14px 26px rgba(255,40,130,.35)}
+  .game:hover .play{filter:brightness(1.08)}
   .quizband{display:flex;align-items:center;gap:14px;margin-top:26px;padding:14px 18px;border-radius:26px;text-decoration:none;color:#4a3b5c;
     background:linear-gradient(135deg,#ffe3ef,#fff3c9);box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .15s ease}
   .quizband:hover,.quizband:focus-visible{transform:translateY(-3px)}
@@ -93,6 +87,8 @@
   .links a small{display:block;color:var(--soft);font-weight:500;font-size:.82rem}
   .fine{margin-top:22px;text-align:center;color:#9b8cba;font-size:.75rem}
 </style>
+<link rel="stylesheet" href="arcade.css?v=20261226">
+<style>.links a{background:linear-gradient(180deg,rgba(92,62,170,.5),rgba(46,28,98,.6));box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}.links a:hover{filter:brightness(1.12)}.facts div{box-shadow:inset 0 2px 5px rgba(0,0,0,.3)}.badge{top:14px;left:14px;z-index:4}</style>
 </head>
 <body>
 <header class="top">
@@ -101,16 +97,16 @@
 </header>
 <main>
   <section class="hero">
-    <h1><span>🕹️</span> Squish Arcade</h1>
+    <h1><span>🕹️</span> <b>Squish Arcade</b></h1>
     <p>Free games starring cute squishes. No sign-up, no downloads, and they work on phones. Beat the high scores on our global leaderboards!</p>
     <div class="bulbs" aria-hidden="true"></div>
   </section>
 
   <div class="games">
     <a class="game" href="/games/dream-catcher?from=arcade" data-game="claw">
-      <div class="art claw" data-sq="cam,lola,glady"><span class="badge">3D</span><span class="prop" style="left:8%;top:14%">🎀</span><span class="prop" style="right:9%;top:10%">⭐</span><div class="floor"></div></div>
+      <div class="art"><img src="art/dream-catcher.webp?v=20261226" width="660" height="880" alt="The Dream Catcher claw lifting a plush unicorn out of a pile of squishes" fetchpriority="high"><span class="badge">3D</span></div>
       <div class="body">
-        <h2>Dream Catcher</h2>
+        <h2 class="t">Dream Catcher</h2>
         <p>A 3D claw machine full of squishes. Steer, drop, grab and fill your shelf with all 24.</p>
         <div class="tags"><span>Claw machine</span><span>3D</span><span>Collect all 24</span></div>
         <div class="facts"><div><span>🏆 Top score</span><b data-top>…</b></div><div><span>⭐ You</span><b data-you>Not played yet</b></div></div>
@@ -118,7 +114,7 @@
       </div>
     </a>
     <a class="game" href="/games/pickleball?from=arcade" data-game="pickle">
-      <div class="art pickle" data-sq="maui,wendy,connor"><span class="badge hot">New!</span><span class="prop" style="left:10%;top:16%">🏓</span><span class="prop" style="right:10%;top:12%">☀️</span><div class="floor"></div></div>
+      <div class="art"><img src="art/pickleball.webp?v=20261226" width="660" height="880" alt="Squishes playing doubles pickleball on a beach court at sunset" loading="lazy"><span class="badge hot">Now in 3D</span></div>
       <div class="body">
         <h2>Squish Pickleball</h2>
         <p>Play doubles with your favourite squish on 9 courts, from Maui's beach to a neon rooftop.</p>
@@ -128,7 +124,7 @@
       </div>
     </a>
     <a class="game" href="/games/pinball?from=arcade" data-game="pin">
-      <div class="art pin" data-sq="gordon,sunny,avery"><span class="prop" style="left:9%;top:14%">💗</span><span class="prop" style="right:10%;top:18%">✨</span><div class="floor"></div></div>
+      <div class="art"><img src="art/pinball.webp?v=20261226" width="660" height="880" alt="Squish pinball table with marshmallow bumpers, wire ramps and a glowing moon" loading="lazy"><span class="badge hot">Now in 3D</span></div>
       <div class="body">
         <h2>Squish Pinball</h2>
         <p>Every ball is a squish! Hit marshmallow bumpers, lock balls for multiball and hug your squish.</p>
@@ -165,15 +161,9 @@
   function card(id) { return document.querySelector('[data-game="' + id + '"]'); }
   function set(id, what, text) { var b = card(id).querySelector("[data-" + what + "]"); b.textContent = text; b.title = text; } // textContent: nicknames are never HTML
 
-  // squish art on each card (built from our own art, never from user data)
+  // squish art on the quiz band (built from our own art, never from user data)
   [].forEach.call(document.querySelectorAll("[data-qb]"), function (a) {
     a.innerHTML = a.getAttribute("data-qb").split(",").map(function (id, i) { return byId[id] && window.squishSVG ? window.squishSVG(byId[id], i ? "wink" : "happy") : ""; }).join("");
-  });
-  [].forEach.call(document.querySelectorAll(".art[data-sq]"), function (a) {
-    var floor = a.querySelector(".floor");
-    a.getAttribute("data-sq").split(",").forEach(function (id) {
-      if (byId[id] && window.squishSVG) floor.insertAdjacentHTML("beforebegin", window.squishSVG(byId[id], "happy"));
-    });
   });
 
   // this device's own bests (saved by each game)

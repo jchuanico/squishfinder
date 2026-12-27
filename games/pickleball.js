@@ -1041,7 +1041,10 @@
   function confetti() { for (let i = 0; i < 140; i++) parts.push({ x: rnd(0, W), y: rnd(-80, 0), vx: rnd(-40, 40), vy: rnd(60, 200), life: rnd(2, 3.5), t: 0, c: pick(["#ff8fab", "#ffd166", "#7dffb0", "#7cc8ff", "#b49cff"]), r: rnd(2, 4), conf: true, rot: Math.random() * 6 }); }
 
   /* =========================== rendering =========================== */
+  let R3 = null; // the 3D renderer (pickleball3d.js); without it the flat drawing below is used
+  function drop3d() { if (R3) { try { R3.dispose(); } catch (e) {} R3 = null; cv.parentElement.classList.remove("on3d"); renderBg(); } }
   function renderBg() {
+    if (R3) return;
     bg.width = W * dpr; bg.height = H * dpr; bgx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const r = rng(C.music.seed * 7 + 1);
     proj = projBack; SCENES[C.id](bgx, r); proj = projCourt;
@@ -1114,6 +1117,13 @@
       if (img.ready) ctx.drawImage(img, q.x - size / 2, q.y - size * 0.98 - bob * q.s * b - 1.4 * q.s, size, size);
     });
   }
+  // what the 3D version needs to know about the landing spot and your hit ring (same rules as drawMarkers)
+  function markers() {
+    const m = {}; if (!ball.live || S.autoHuman || !human) return m;
+    if (ball.land && ball.bounces === 0 && ball.lastHitTeam === 1 && D !== DIFF.hard) { const L = ball.land; m.land = { x: L.x, y: L.y, out: ball.hits === 1 ? !serviceBoxOk(L.x, L.y) : !inBounds(L) }; }
+    if (ball.lastHitTeam === 1 && onSide(0, ball.y) && ball.bounces <= 1) m.reach = { x: human.x, y: human.y, r: D.reach, ok: legal(human) && inReach(human) };
+    return m;
+  }
   function drawMarkers(t) {
     if (!ball.live || S.autoHuman) return;
     // where the ball will land, while it's coming to your side
@@ -1132,7 +1142,8 @@
   }
   function drawText(text, x, y, size, col, outline) {
     ctx.font = "800 " + size + "px 'Baloo 2', system-ui, sans-serif"; ctx.textAlign = "center";
-    ctx.lineJoin = "round"; ctx.lineWidth = Math.max(3, size / 6); ctx.strokeStyle = outline || "rgba(45,25,70,.9)"; ctx.strokeText(text, x, y); ctx.fillStyle = col; ctx.fillText(text, x, y);
+    ctx.lineJoin = "round"; ctx.lineWidth = Math.max(4, size / 3.6); ctx.strokeStyle = outline || "rgba(34,10,72,.95)"; ctx.strokeText(text, x, y + size * 0.05);
+    const g = ctx.createLinearGradient(0, y - size * 0.8, 0, y + size * 0.1); g.addColorStop(0, "#ffffff"); g.addColorStop(0.55, col); g.addColorStop(1, col); ctx.fillStyle = g; ctx.fillText(text, x, y);
   }
   function drawIntro(t) {
     const k = clamp((2.6 - S.timer) / 0.6, 0, 1), e = 1 - Math.pow(1 - k, 3);
@@ -1162,6 +1173,15 @@
   function draw(dt) {
     const t = rafT;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (R3) {
+      try { R3.draw(t); } catch (e) { console.error(e); drop3d(); return; }
+      ctx.clearRect(0, 0, W, H);
+      if (players.length) {
+        const mk = markers(); if (mk.land && mk.land.out && D === DIFF.easy) { const q = proj(mk.land.x, mk.land.y, 0); drawText("OUT", q.x, q.y - 0.7 * q.s * boost(q.d), 17, "#ff8a94"); }
+        players.forEach((p) => { if (!p.say) return; const q = proj(p.x, p.y, 0), b = boost(q.d); drawBubble(q.x, q.y - 3.9 * q.s * b * 1.04 - p.hop * 0.12 * q.s * b, p.say, p.team === 0 ? "#ffffff" : "#e6fff9"); });
+      }
+      drawFront(ctx, FRONT[C.id], t, dt); if (players.length) drawWords(t, dt); return;
+    }
     if (shake > 0) ctx.translate(rnd(-shake, shake), rnd(-shake, shake));
     ctx.drawImage(bg, 0, 0, W, H);
     proj = projBack; (ANIM[C.id] || (() => {}))(ctx, t); proj = projCourt;
@@ -1179,7 +1199,10 @@
     near.forEach((p) => { if (!ballDrawn && ball.y > p.y) { drawBall(); ballDrawn = true; } drawPlayer(p, t); });
     if (!ballDrawn) drawBall();
     drawFront(ctx, FRONT[C.id], t, dt);
-    // particles
+    drawWords(t, dt);
+  }
+  // particles, popups, banners and the intro card, drawn over either version
+  function drawWords(t, dt) {
     parts = parts.filter((p) => { p.t += dt; if (p.t > p.life) return false; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.conf ? 30 : 260) * dt; const a = 1 - p.t / p.life;
       ctx.globalAlpha = a; ctx.fillStyle = p.c;
       if (p.conf) { p.rot += dt * 6; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); ctx.restore(); }
@@ -1195,12 +1218,13 @@
         if (banner.sub) drawText(banner.sub, 300, banner.small ? 156 : 166, 20, "#ffffff"); ctx.globalAlpha = 1;
       }
     }
-    if (S.state === "serve" && S.server === human && !S.autoHuman) { const a = 0.6 + 0.4 * Math.sin(t * 5); ctx.globalAlpha = a; drawText("Serve: tap Dink, Drive or Lob", 300, H - 30, 20, "#ffd166"); ctx.globalAlpha = 1; }
+    if (S.state === "serve" && S.server === human && !S.autoHuman) { const a = 0.6 + 0.4 * Math.sin(t * 5); ctx.globalAlpha = a; if (R3) { ctx.fillStyle = "rgba(24,8,58,.78)"; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(140, H - 56, 320, 38, 19); else ctx.rect(140, H - 56, 320, 38); ctx.fill(); } drawText("Serve: tap Dink, Drive or Lob", 300, H - 30, 20, "#ffd166"); ctx.globalAlpha = 1; }
     if (S.state === "intro") drawIntro(t);
   }
   function resize() {
     const w = cv.clientWidth || W; dpr = Math.min(2, Math.max(1, (window.devicePixelRatio || 1) * (w / W)));
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    if (R3) R3.resize();
     if (players.length || S.state === "setup") renderBg();
   }
   window.addEventListener("resize", () => { clearTimeout(resize.t); resize.t = setTimeout(resize, 150); });
@@ -1218,7 +1242,7 @@
     S.pts = S.autoHuman ? 0 : picklePoints(won);
     players.forEach((p) => { p.celebrate = p.team === (won ? 0 : 1) ? 99 : 0; p.hopV = p.celebrate ? 9 : 0; });
     setTimeout(() => {
-      $("overTitle").textContent = won ? "You win! 🏆" : "So close!";
+      $("overTitle").innerHTML = won ? 'You win! <i class="emo">🏆</i>' : "So close!";
       $("overTeams").innerHTML = svgOf(human.sq, won ? "happy" : "open") + svgOf(pal.sq, won ? "happy" : "open") + "<em>" + S.score[0] + " – " + S.score[1] + "</em>" + svgOf(opps[0].sq, won ? "open" : "happy") + svgOf(opps[1].sq, won ? "open" : "happy");
       $("overText").textContent = won ? "You and " + firstName(pal.sq) + " beat " + firstName(opps[0].sq) + " & " + firstName(opps[1].sq) + " at " + C.name + "!" + (settings.diff !== "hard" ? " Ready to try " + (settings.diff === "easy" ? "Medium" : "Hard") + "?" : " You're a Hard mode champion!")
         : firstName(opps[0].sq) + " & " + firstName(opps[1].sq) + " won this one. " + firstName(pal.sq) + " says: let's get them in the rematch!";
@@ -1368,6 +1392,10 @@
   chip("sfxBtn", Snd.sfxOn, (v) => { Snd.init(); Snd.setSfx(v); });
 
   // debug / test handle (used by the automated playtests)
-  window.__pk = { S: S, ball: ball, get players() { return players; }, tick: tick, settings: settings, newGame: newGame, startGame: startGame, DIFF: DIFF, solve: solve, flight: flight, predict: predict, draw: (dt) => { rafT += dt; draw(dt); } };
+  window.__pk = {
+    // read by pickleball3d.js
+    get court() { return C; }, get view() { return { spectators: spectators, netWob: netWob, human: human, shake: shake, markers: markers() }; }, get r3() { return R3; },
+    use3d: (r) => { R3 = r; cv.parentElement.classList.add("on3d"); resize(); r.canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); drop3d(); }); }, drop3d: drop3d, COURTS: COURTS, previewCourt: previewCourt,
+    S: S, ball: ball, get players() { return players; }, tick: tick, settings: settings, newGame: newGame, startGame: startGame, DIFF: DIFF, solve: solve, flight: flight, predict: predict, draw: (dt) => { rafT += dt; draw(dt); } };
   updStats(); initSetup(); resize(); loadBoard(); requestAnimationFrame(frame);
 })();

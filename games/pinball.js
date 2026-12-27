@@ -111,9 +111,9 @@
   })();
 
   /* =========================== table =========================== */
-  var segs = [], circles = [], sensors = [];
+  var segs = [], circles = [], sensors = [], rails = [];
   function seg(ax, ay, bx, by, o) { var s = { ax: ax, ay: ay, bx: bx, by: by, r: 4, e: 0.42, kind: "wall", on: true }; for (var k in o) s[k] = o[k]; segs.push(s); return s; }
-  function path(p, o) { for (var i = 0; i < p.length - 1; i++) if (Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]) > 0.5) seg(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], o); }
+  function path(p, o) { if (o && o.rail) rails.push({ p: p, o: o }); for (var i = 0; i < p.length - 1; i++) if (Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]) > 0.5) seg(p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], o); }
   function arcPts(cx, cy, r, a0, a1, n) { var p = []; for (var i = 0; i <= n; i++) { var a = a0 + (a1 - a0) * i / n; p.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return p; }
   var TOP = arcPts(301, 300, 289, 0, -Math.PI, 56);
   // cabinet: right wall (plunger lane outside), top dome, left wall
@@ -659,7 +659,9 @@
     try { fetch(url, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain" }, body: JSON.stringify(ev) }).catch(function () {}); } catch (e) {}
   }
 
-  /* =========================== drawing =========================== */
+  /* =========================== drawing ===========================
+     This flat 2D table is the fallback. When pinball3d.js loads it draws the table in 3D and only drawOverlay() is used here. */
+  var R3 = null;
   var PINK = "#ff7fae", GOLD = "#ffd166", MINT = "#7dffe0", LILAC = "#c9b6ff";
   function rrect(x, c, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function heartPath(c, x, y, s) {
@@ -795,6 +797,11 @@
   }
   function draw() {
     var c = cx, gm = game || {};
+    if (R3) {
+      try { R3.draw(); } catch (e) { console.error(e); drop3d(); return; }
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(scale, 0, 0, scale, 0, 0);
+      drawOverlay(c, gm, Math.floor(time * 6) % 2 === 0, R3.project); return;
+    }
     c.setTransform(1, 0, 0, 1, 0, 0);
     var sx = shake > 0.3 ? rnd(-shake, shake) * scale : 0, sy = shake > 0.3 ? rnd(-shake, shake) * scale : 0;
     c.clearRect(0, 0, cv.width, cv.height);
@@ -878,24 +885,36 @@
       else { c.beginPath(); c.arc(p.x, p.y, 2.6, 0, 6.283); c.fill(); }
     });
     c.globalAlpha = 1;
-    popups.forEach(function (p) { c.globalAlpha = Math.max(0, 1 - p.t / 0.9); txt(c, p.txt, p.x, p.y - p.t * 50, 17, "#fff"); }); c.globalAlpha = 1;
-    // frenzy border
-    if (gm.frenzyT > 0) { c.strokeStyle = blink ? PINK : GOLD; c.lineWidth = 6; c.globalAlpha = 0.7; c.strokeRect(3, 3, W - 6, H - 6); c.globalAlpha = 1; txt(c, "HUG FRENZY " + Math.ceil(gm.frenzyT), 280, 975, 18, PINK); }
-    else if (gm.multiball) txt(c, "MULTIBALL · JACKPOT " + fmt(gm.jackpot), 280, 975, 16, GOLD);
-    else if (balls.some(function (b) { return b.lane; }) && running) txt(c, "HOLD LAUNCH, THEN LET GO", 280, 975, 15, "rgba(255,255,255,.75)");
+    drawOverlay(c, gm, blink, null);
+  }
+  // words over the table: score popups, status line, big messages. pj maps a table point to the screen in 3D
+  function inked(c, s, x, y, size, top, bot, wt) {
+    c.font = (wt || 800) + " " + size + 'px "Baloo 2", system-ui, sans-serif'; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+    c.strokeStyle = "rgba(30,8,66,.92)"; c.lineWidth = size * 0.3; c.strokeText(s, x, y + size * 0.05);
+    var g = c.createLinearGradient(0, y - size * 0.45, 0, y + size * 0.4); g.addColorStop(0, "#ffffff"); g.addColorStop(0.45, top); g.addColorStop(1, bot || top); c.fillStyle = g; c.fillText(s, x, y);
+  }
+  function drawOverlay(c, gm, blink, pj) {
+    popups.forEach(function (p) {
+      var k = p.t / 0.9, q = pj ? pj(p.x, p.y, 0.45 + k * 0.5) : { x: p.x, y: p.y - p.t * 50 }, big = parseInt(p.txt.replace(/[^0-9]/g, ""), 10) >= 5000;
+      c.globalAlpha = Math.max(0, Math.min(1, (1 - k) * 2.2)); inked(c, p.txt, clamp(q.x, 50, 550), q.y, (big ? 27 : 19) * (k < 0.12 ? 0.6 + k * 3.6 : 1), big ? "#ffe08a" : "#ffe3ef", big ? "#ff9d2e" : "#ff9cc2");
+    }); c.globalAlpha = 1;
+    var py = 984;
+    if (gm.frenzyT > 0) { c.strokeStyle = blink ? PINK : GOLD; c.lineWidth = 6; c.globalAlpha = 0.7; c.strokeRect(3, 3, W - 6, H - 6); c.globalAlpha = 1; inked(c, "HUG FRENZY " + Math.ceil(gm.frenzyT), 280, py, 22, "#ffc2dc", PINK); }
+    else if (gm.multiball) inked(c, "MULTIBALL · JACKPOT " + fmt(gm.jackpot), 280, py, 20, "#ffe9a8", GOLD);
+    else if (balls.some(function (b) { return b.lane; }) && running) inked(c, "HOLD LAUNCH, THEN LET GO", 280, py, 19, "#ffffff", "#e3d3ff");
     if (gm.tilted) { c.fillStyle = "rgba(60,0,20,.25)"; c.fillRect(0, 0, W, H); }
-    // messages
     msgs.forEach(function (m) {
-      var a = m.t < 0.15 ? m.t / 0.15 : m.t > m.dur - 0.3 ? (m.dur - m.t) / 0.3 : 1, sc = m.t < 0.18 ? 0.6 + 0.4 * (m.t / 0.18) + Math.sin(m.t / 0.18 * Math.PI) * 0.15 : 1;
-      c.save(); c.globalAlpha = clamp(a, 0, 1); c.translate(280, 560); c.scale(sc, sc);
-      c.fillStyle = "rgba(29,20,51,.72)"; rrect(-215, c, -50, 430, m.sub ? 100 : 66, 26); c.fill();
-      c.strokeStyle = m.col; c.lineWidth = 3; c.stroke();
-      var fs = m.txt.length > 14 ? 34 : 46;
-      txt(c, m.txt, 2, -14 + (m.sub ? 0 : 16) + 3, fs, "rgba(0,0,0,.4)"); txt(c, m.txt, 0, -14 + (m.sub ? 0 : 16), fs, m.col);
-      if (m.sub) txt(c, m.sub, 0, 28, 24, "#fff", "center", 700);
+      var a = m.t < 0.12 ? m.t / 0.12 : m.t > m.dur - 0.25 ? (m.dur - m.t) / 0.25 : 1, k = Math.min(1, m.t / 0.3), sc = m.t < 0.3 ? 1 + 0.9 * Math.pow(1 - k, 3) * Math.cos(k * 9) : 1;
+      c.save(); c.globalAlpha = clamp(a, 0, 1); c.translate(pj ? 285 : 300, pj ? 712 : 560);
+      var bg = c.createLinearGradient(-300, 0, 300, 0); bg.addColorStop(0, "rgba(20,6,50,0)"); bg.addColorStop(0.25, "rgba(20,6,50,.7)"); bg.addColorStop(0.75, "rgba(20,6,50,.7)"); bg.addColorStop(1, "rgba(20,6,50,0)");
+      var hh = (m.sub ? 62 : 44) * Math.min(1, m.t / 0.12); c.fillStyle = bg; c.fillRect(-300, -hh, 600, hh * 2);
+      var ln = c.createLinearGradient(-300, 0, 300, 0); ln.addColorStop(0, "rgba(255,255,255,0)"); ln.addColorStop(0.5, m.col); ln.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = ln; c.fillRect(-300, -hh, 600, 2.5); c.fillRect(-300, hh - 2.5, 600, 2.5);
+      c.scale(sc, sc); c.rotate(-0.025);
+      var fs = m.txt.length > 16 ? 40 : m.txt.length > 11 ? 50 : 62; inked(c, m.txt, 0, m.sub ? -14 : 3, fs, m.col, m.col); if (m.sub) inked(c, m.sub, 0, 34, 27, "#ffffff", "#e3d3ff", 700);
       c.restore();
     });
   }
+  function drop3d() { if (R3) { try { R3.dispose(); } catch (e) {} R3 = null; $("stage").classList.remove("on3d"); buildStatic(); } }
   function fxTick(dt) {
     shake = Math.max(0, shake - dt * 30);
     for (var i = parts.length - 1; i >= 0; i--) { var p = parts[i]; p.t += dt; p.vy += 600 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.98; p.rot += dt * 6; if (p.t > p.life) parts.splice(i, 1); }
@@ -915,7 +934,7 @@
   function resize() {
     var r = cv.getBoundingClientRect(); dpr = Math.min(2, window.devicePixelRatio || 1);
     var w = Math.max(200, Math.round(r.width * dpr)); cv.width = w; cv.height = Math.round(w / 0.6); scale = w / W;
-    buildStatic();
+    if (R3) R3.resize(); else buildStatic();
   }
   var lastT = 0, acc = 0;
   function frame(t) {
@@ -991,7 +1010,12 @@
   window.addEventListener("blur", function () { flips.forEach(function (f) { f.pressed = false; }); plunger.held = false; });
   // preload the art for a quicker first ball
   SQ.forEach(function (s) { artFor(s, "open"); });
-  if (document.fonts && document.fonts.load) document.fonts.load('800 40px "Baloo 2"').then(function () { buildStatic(); });
+  if (document.fonts && document.fonts.load) document.fonts.load('800 40px "Baloo 2"').then(function () { if (!R3) buildStatic(); });
   updBest(); resize(); requestAnimationFrame(frame); loadBoard();
-  window.__pin = { RAMPS: RAMPS, get PACE() { return PACE; }, set PACE(v) { PACE = v; }, get game() { return game; }, balls: function () { return balls; }, flips: flips, physics: physics, tick: tick, newBall: newBall, setFlip: setFlip, plunger: plunger, LV: LV };
+  window.__pin = {
+    // read by pinball3d.js
+    segs: segs, rails: rails, drops: drops, bumpers: bumpers, heart: heart, saucer: saucer, spinner: spinner, slingL: slingL, slingR: slingR, SL: SL, SR: SR, POSTS: POSTS, INS: INS, PLX: PLX, PLY: PLY,
+    get parts() { return parts; }, get time() { return time; }, get shake() { return shake; }, get running() { return running; }, get r3() { return R3; },
+    use3d: function (r) { R3 = r; $("stage").classList.add("on3d"); resize(); r.canvas.addEventListener("webglcontextlost", function (e) { e.preventDefault(); drop3d(); }); }, drop3d: drop3d, msg: msg, add: add, burst: burst, start: start,
+    RAMPS: RAMPS, get PACE() { return PACE; }, set PACE(v) { PACE = v; }, get game() { return game; }, balls: function () { return balls; }, flips: flips, physics: physics, tick: tick, newBall: newBall, setFlip: setFlip, plunger: plunger, LV: LV };
 })();

@@ -129,6 +129,13 @@
   .backcard .bc-go{margin-left:auto;font-weight:800;background:var(--pink2);color:#fff;border-radius:999px;padding:4px 14px;white-space:nowrap}
   .fine{margin-top:14px;text-align:center;color:#9b8cba;font-size:.75rem}
 </style>
+<link rel="stylesheet" href="arcade.css?v=20261226">
+<style>
+  .machine{--cab:linear-gradient(180deg,#6fe8b4,#2fb0c8 48%,#6a52f0);--aura:rgba(70,220,200,.5)}
+  #setup{justify-content:safe flex-start;background:linear-gradient(180deg,rgba(16,6,44,.3),rgba(16,6,44,.78) 24%,rgba(16,6,44,.88));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+  #setup h2{margin-top:4px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js","studio":"./studio.js?v=20261226","plush":"./plush.js?v=20261226"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js":"sha384-LDCkTUkpgO4r4LtCJLXk5kwgo36GMMbF99L04+unS4RQdoKCAhj6jZ2B+2CkdSyo","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf"}}</script>
 </head>
 <body>
 <header class="top">
@@ -136,6 +143,7 @@
   <div class="toggles">
     <button class="chip" id="musicBtn" aria-pressed="true" title="Music on/off">🎵 Music</button>
     <button class="chip" id="sfxBtn" aria-pressed="true" title="Sound effects on/off">🔊 Sounds</button>
+    <button class="chip" id="gfxBtn" aria-pressed="true" title="Graphics: HD or Lite (Lite runs smoother on phones)">✨ HD</button>
   </div>
 </header>
 <main>
@@ -148,7 +156,7 @@
     <div class="stage">
       <canvas id="court" width="600" height="800" aria-label="Pickleball court"></canvas>
       <div class="overlay" id="setup">
-        <h2>Squish Pickleball</h2>
+        <h2>Squish <em>Pickleball</em></h2>
         <p>Play doubles with your favourite squish against two random squishes!</p>
         <div class="slots">
           <button class="slot on" id="slotYou" type="button"><span class="sv"></span><span><small>You play as</small><b></b></span></button>
@@ -241,6 +249,10 @@
 <script src="../data.js"></script>
 <script src="squish-art.js"></script>
 <!-- Search crawlers get the page text only (the game engine is skipped for them so their renderers never time out). -->
-<script>if (!/bot|crawler|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent)) { var g = document.createElement("script"); g.src = "pickleball.js"; document.body.appendChild(g); }</script>
+<script>if (!/bot|crawler|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent)) { var g = document.createElement("script"); g.src = "pickleball.js?v=20261226"; g.onload = function () {
+  // the 3D picture loads on top; if it can't (old device, blocked CDN) the game keeps its flat drawing
+  var b = document.getElementById("gfxBtn");
+  import("./pickleball3d.js?v=20261226").then(function (m) { return m.init(); }).then(function (r) { window.__pk.use3d(r); b.textContent = r.lite ? "⚡ Lite" : "✨ HD"; b.addEventListener("click", function () { r.setLite(!r.lite); location.reload(); }); }).catch(function (e) { console.warn("3D graphics unavailable", e); b.hidden = true; });
+}; document.body.appendChild(g); }</script>
 </body>
 </html>

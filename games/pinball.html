@@ -25,7 +25,7 @@
   .chip[aria-pressed="false"]{opacity:.55}
   @media (max-width:420px){.logo{font-size:.92rem}.chip{font-size:.78rem;padding:3px 8px}}
   main{max-width:560px;margin:0 auto;padding:0 12px 24px}
-  .machine{margin:0 auto;width:min(470px,100%,calc((100svh - 230px) * .6));min-width:min(270px,100%);
+  .machine{margin:0 auto;width:min(500px,100%,calc((100svh - 262px) * .6));min-width:min(270px,100%);
     background:linear-gradient(180deg,#ff8fbd,#c46ee0 55%,#7a4fd6);border-radius:26px;padding:8px 8px 10px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
   .marquee{position:relative;border-radius:18px;background:linear-gradient(180deg,#43307a,#2a1d52);text-align:center;padding:6px 8px 4px;overflow:hidden}
   .marquee h1{margin:0;font-size:clamp(1.3rem,6vw,1.9rem);line-height:1;color:#ffe3ef;text-shadow:0 3px 0 #b23d6d}
@@ -91,6 +91,8 @@
   .board li.empty{justify-content:center;color:var(--soft);font-weight:500}
   .fine{margin-top:14px;text-align:center;color:#9b8cba;font-size:.75rem}
 </style>
+<link rel="stylesheet" href="arcade.css?v=20261226">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js","studio":"./studio.js?v=20261226","plush":"./plush.js?v=20261226"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js":"sha384-LDCkTUkpgO4r4LtCJLXk5kwgo36GMMbF99L04+unS4RQdoKCAhj6jZ2B+2CkdSyo","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf"}}</script>
 </head>
 <body>
 <header class="top">
@@ -98,6 +100,7 @@
   <div class="toggles">
     <button class="chip" id="musicBtn" aria-pressed="true" title="Music on/off">🎵 Music</button>
     <button class="chip" id="sfxBtn" aria-pressed="true" title="Sound effects on/off">🔊 Sounds</button>
+    <button class="chip" id="gfxBtn" aria-pressed="true" title="Graphics: HD or Lite (Lite runs smoother on phones)">✨ HD</button>
   </div>
 </header>
 <main>
@@ -106,15 +109,15 @@
     <div class="hud"><span class="score" id="score">0</span><span>🧸 Ball <b id="ballNo">1</b>/<b id="ballMax">3</b></span><span><small>BONUS</small> <b id="mult">1×</b></span></div>
     <div class="stage" id="stage">
       <canvas id="game" aria-label="Pinball table where every ball is a Squishmallow"></canvas>
-      <div class="overlay" id="title">
-        <h2>Squish Pinball</h2>
+      <div class="overlay start" id="title">
+        <h2>Squish <em>Pinball</em></h2>
         <p>Every ball is a squish! Keep it bouncing for a high score.</p>
-        <p class="how">🚀 Hold <b>Launch</b> to pull the plunger, let go to fire. Land in the flashing lane for a <b>Skill Shot</b>.<br>
+        <button class="big" id="playBtn">Play</button>
+        <details class="howto"><summary>How to play</summary><p class="how">🚀 Hold <b>Launch</b> to pull the plunger, let go to fire. Land in the flashing lane for a <b>Skill Shot</b>.<br>
           💗 Light <b>H-U-G</b> to raise your bonus multiplier. The flippers move the lit lanes.<br>
           🌈 Shoot the <b>ramps</b> for big rides and chains. ⭐ Knock down all 3 stars to light the <b>Sleepy Cloud</b>. Lock 3 balls for <b>Sleepover Multiball</b>, then hit the heart for jackpots!<br>
           💗 Hit the heart 3 times to <b>hug</b> your squish and meet a new one.<br>
-          🤚 <b>Nudge</b> to save a ball, but nudge too much and it's <b>TILT</b>!</p>
-        <button class="big" id="playBtn">Play</button>
+          🤚 <b>Nudge</b> to save a ball, but nudge too much and it's <b>TILT</b>!</p></details>
       </div>
       <div class="overlay" id="over" hidden>
         <h2>Game over!</h2>
@@ -190,6 +193,10 @@
 <script src="../data.js"></script>
 <script src="squish-art.js"></script>
 <!-- Search crawlers get the page text only (the game engine is skipped for them so their renderers never time out). -->
-<script>if (!/bot|crawler|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent)) { var g = document.createElement("script"); g.src = "pinball.js"; document.body.appendChild(g); }</script>
+<script>if (!/bot|crawler|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent)) { var g = document.createElement("script"); g.src = "pinball.js?v=20261226"; g.onload = function () {
+  // the 3D picture loads on top; if it can't (old device, blocked CDN) the game keeps its flat drawing
+  var b = document.getElementById("gfxBtn");
+  import("./pinball3d.js?v=20261226").then(function (m) { return m.init(); }).then(function (r) { window.__pin.use3d(r); b.textContent = r.lite ? "⚡ Lite" : "✨ HD"; b.addEventListener("click", function () { r.setLite(!r.lite); location.reload(); }); }).catch(function (e) { console.warn("3D graphics unavailable", e); b.hidden = true; });
+}; document.body.appendChild(g); }</script>
 </body>
 </html>

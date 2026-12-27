@@ -118,7 +118,9 @@
   .backcard .bc-go{margin-left:auto;font-weight:800;background:var(--pink2);color:#fff;border-radius:999px;padding:4px 14px;white-space:nowrap}
   .fine{margin-top:14px;text-align:center;color:#9b8cba;font-size:.75rem}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js":"sha384-LDCkTUkpgO4r4LtCJLXk5kwgo36GMMbF99L04+unS4RQdoKCAhj6jZ2B+2CkdSyo","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js":"sha384-ZGqh+dJjt6z9NHsWYYt+TPDFj8y+2If7naI6a6AkkyNZyH51CVS3HTWFh0njp4k6","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf"}}</script>
+<link rel="stylesheet" href="arcade.css?v=20261226">
+<style>.pip{border:0;border-radius:12px;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 0 5px rgba(120,60,220,.75),0 8px 20px rgba(0,0,0,.5);right:2.5%;top:auto;bottom:1.8%;width:27%}.pip span{left:8px;top:4px}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js","studio":"./studio.js?v=20261226","plush":"./plush.js?v=20261226"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js":"sha384-LDCkTUkpgO4r4LtCJLXk5kwgo36GMMbF99L04+unS4RQdoKCAhj6jZ2B+2CkdSyo","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf"}}</script>
 </head>
 <body>
 <header class="top">
@@ -139,15 +141,15 @@
       <div class="pip" id="pip"><span>SIDE VIEW</span></div>
       <div class="loading" id="loading">Filling the machine…</div>
       <div class="toast" id="toast" aria-live="polite"></div>
-      <div class="overlay" id="title" hidden>
-        <h2>Dream Catcher</h2>
+      <div class="overlay start" id="title" hidden>
+        <h2>Dream <em>Catcher</em></h2>
         <p>A giant 3D bin of Squishmallows. Can you grab one?</p>
-        <p class="how">🕹️ Move the claw left, right, forward and back. Or tap a squish to aim at it.<br>
+        <button class="big" id="playBtn">Play</button>
+        <details class="howto"><summary>How to play</summary><p class="how">🕹️ Move the claw left, right, forward and back. Or tap a squish to aim at it.<br>
           👀 Check the side view so you're not too far forward or back.<br>
           💪 Each prong has its own strength. Big, heavy or slippery squishes can pull free, so aim for the middle!<br>
           🎟️ You get 10 free tokens (it's free to play, no real money). A <b>new</b> squish for your shelf wins a bonus token, a ✨ sparkly golden one wins 2.<br>
-          ⭐ Points: 10 per ★ of trickiness, doubled for sparkly ones. Get on the leaderboard!</p>
-        <button class="big" id="playBtn">Play</button>
+          ⭐ Points: 10 per ★ of trickiness, doubled for sparkly ones. Get on the leaderboard!</p></details>
       </div>
       <div class="overlay" id="over" hidden>
         <h2>Out of tokens!</h2>
@@ -213,6 +215,6 @@
 <script src="squish-art.js"></script>
 <script src="sound.js"></script>
 <!-- Search crawlers get the page text only: their renderers time out on the 3D engine (WebGL + physics), which blocked indexing. -->
-<script type="module">if (!/bot|crawler|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent)) import("./claw3d.js");</script>
+<script type="module">if (!/bot|crawler|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent)) import("./claw3d.js?v=20261226");</script>
 </body>
 </html>
