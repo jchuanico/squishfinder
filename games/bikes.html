@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Country Bikes: Free 3D Motocross Game with a Track Builder | Squish Arcade</title>
+<meta name="description" content="Country Bikes: free 3D motocross in your browser. Ride for your country, land flips, hit giant loops, win the World Tour or build and share your own course. No sign-up.">
+<meta name="theme-color" content="#0a0e22">
+<link rel="canonical" href="https://squishfinder.ca/games/bikes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Exo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#f4f6ff; --muted:#a9b2d0; --panel:rgba(12,16,34,.88); --panel2:rgba(255,255,255,.07); --line:rgba(255,255,255,.14);
+  --hot:#ff5a1f; --hot2:#ffb21e; --cyan:#26d6f5; --good:#39e08a; --bad:#ff4d6d;
+  --display:'Russo One',Impact,'Arial Black',sans-serif; --body:'Exo 2',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:var(--ink);font-family:var(--body);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+#game{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+button{font-family:inherit;color:inherit}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.screen{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
+  padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.btn{font:700 15px/1.1 var(--body);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 16px;
+  cursor:pointer;transition:transform .08s ease,background .15s ease;white-space:nowrap;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{background:rgba(255,255,255,.13)}
+.btn:active{transform:translateY(2px)}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.btn.hot{background:linear-gradient(180deg,#ff7d33,#ff4712);border-color:#ff9a5c;box-shadow:0 4px 0 #9c2608,0 10px 26px rgba(255,90,31,.35);
+  font-family:var(--display);font-weight:400;letter-spacing:.05em;text-transform:uppercase;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.btn.hot:active{box-shadow:0 1px 0 #9c2608}
+.btn.cyan{background:linear-gradient(180deg,#39e2ff,#119fd0);border-color:#7feeff;box-shadow:0 4px 0 #0b5f80;font-family:var(--display);font-weight:400;letter-spacing:.05em;text-transform:uppercase;color:#04202c}
+.btn.big{font-size:20px;padding:15px 24px;border-radius:14px}
+.btn.ghost{background:transparent}
+.seg{display:inline-flex;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;align-items:center}
+.seg span{font-size:12px;color:var(--muted);padding:0 6px 0 8px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.seg button{background:transparent;border:0;border-radius:9px;padding:7px 11px;font-weight:700;font-size:14px;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#10152a}
+kbd{font:700 12px var(--body);background:rgba(255,255,255,.12);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px}
+
+/* ---------- title ---------- */
+#title{background:radial-gradient(ellipse at 50% 60%,rgba(8,12,30,.15),rgba(8,12,30,.6))}
+.tcard{width:min(640px,100%);max-height:100%;overflow:auto;padding:22px 22px 18px;position:relative}
+.home{position:absolute;left:14px;top:12px;font-size:13px;padding:6px 10px}
+.logo{font-family:var(--display);font-size:clamp(44px,10vw,86px);line-height:.88;transform:skew(-9deg);text-align:center;margin:14px 0 4px}
+.logo .l1{display:block;color:#fff;text-shadow:0 4px 0 #1b2a66,0 10px 30px rgba(38,214,245,.35)}
+.logo .l2{display:block;background:linear-gradient(180deg,#ffe066 10%,#ff8a1f 55%,#ff3d12 90%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 4px 0 #6d1804)}
+.sub{text-align:center;color:var(--muted);font-weight:700;margin:10px 0 14px;font-size:15px}
+.lbl{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:800;margin:6px 2px}
+.lbl b{color:var(--ink);letter-spacing:.04em;font-size:14px;text-transform:none}
+.nations{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;max-height:min(24vh,190px);overflow:auto;padding:6px;
+  background:rgba(0,0,0,.28);border-radius:14px;border:1px solid var(--line)}
+.nat{border:2px solid transparent;background:rgba(255,255,255,.05);border-radius:10px;padding:5px 0;cursor:pointer;display:grid;place-items:center}
+.nat img{width:42px;height:28px;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.4);display:block}
+.nat[aria-pressed="true"]{border-color:var(--hot2);background:rgba(255,178,30,.18);transform:translateY(-2px)}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px;align-items:center}
+.riders{display:inline-flex;align-items:center;gap:10px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.riders input{accent-color:var(--hot);width:150px}
+.riders b{color:var(--ink);font:400 20px var(--display);min-width:28px;text-align:right;letter-spacing:0}
+.board{list-style:none;margin:8px 0 0;padding:0;font:700 13px var(--body);text-shadow:none}
+.board li{display:flex;gap:7px;align-items:center;background:rgba(10,14,30,.55);border-radius:8px;padding:3px 9px 3px 5px;margin-bottom:3px;width:max-content;min-width:150px}
+.board li b{font:400 14px var(--display);width:22px;text-align:right}
+.board li img{width:24px;height:16px;border-radius:2px}
+.board li.me{box-shadow:inset 0 0 0 2px var(--hot2)}
+.board li.gap{background:none;padding:0 0 0 30px;min-width:0;color:#dfe6ff}
+.who{font:400 18px var(--display);color:#fff;margin-top:2px}
+#specbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));z-index:6;display:flex;gap:8px}
+#specbar .btn{background:rgba(10,14,30,.75)}
+body.spec .hud-b{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 56px)}
+.btn.hard[aria-pressed="true"]{background:linear-gradient(180deg,#e0284a,#9e0d28);border-color:#ff7a90;box-shadow:0 3px 0 #5c0616}
+.rl li.dnp{opacity:.62}
+.rl li.dnp .t{color:var(--bad);font-weight:800}
+.prog i.out{opacity:.25;filter:grayscale(1)}
+#review{position:fixed;inset:0;z-index:6;pointer-events:none}
+.rv-top{position:absolute;left:50%;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));background:rgba(10,14,30,.8);border:1px solid var(--line);border-radius:12px;padding:8px 14px;
+  display:flex;gap:12px;align-items:baseline;white-space:nowrap;max-width:94vw;overflow:hidden}
+.rv-top b{font:400 16px var(--display);letter-spacing:.06em;color:var(--hot2)}
+.rv-top span{font-size:13px;font-weight:700;color:#dfe6ff;overflow:hidden;text-overflow:ellipsis}
+.rv-bar{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap;justify-content:center;width:max-content;max-width:96vw}
+.rv-bar .btn{background:rgba(10,14,30,.8);padding:9px 12px}
+.rv-bar .btn.hot{background:linear-gradient(180deg,#ff7d33,#ff4712)}
+.rl li.jump{cursor:pointer}
+.keys{text-align:center;color:var(--muted);font-size:13px;margin:14px 0 0;line-height:1.9}
+
+/* ---------- editor ---------- */
+#editor{background:linear-gradient(180deg,#0e1430,#0a0e22);display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px}
+.ed-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ed-top h2{font-family:var(--display);font-weight:400;font-size:22px;margin:0 6px;transform:skew(-8deg);letter-spacing:.03em}
+.spacer{flex:1}
+.ed-view{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);flex:0 0 auto;height:clamp(150px,34vh,300px);background:#10183a}
+#edCanvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.ed-info{position:absolute;left:10px;bottom:8px;right:10px;font-size:13px;color:#dfe6ff;font-weight:700;text-shadow:0 1px 2px #000;pointer-events:none}
+.ed-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ed-tools .btn{padding:8px 12px;font-size:14px}
+.ed-tools select{font:700 14px var(--body);background:#1a2246;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.palette{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px;align-content:start;padding-bottom:8px}
+.pc{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:6px 6px 8px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:3px;transition:transform .08s,background .15s}
+.pc:hover{background:rgba(255,255,255,.1)}
+.pc:active{transform:scale(.97)}
+.pc:disabled{opacity:.35;cursor:not-allowed}
+.pc canvas{width:100%;height:52px;border-radius:9px;background:linear-gradient(180deg,#6cc3ff,#bfe6ff);display:block}
+.pc b{font-size:14px;margin-left:3px}
+.pc i{font-style:normal;font-size:11px;color:var(--muted);margin-left:3px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.pc i.warn{color:var(--hot2)}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;font-family:var(--display)}
+.hud-l{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.pos{font-size:54px;line-height:.9;transform:skew(-8deg);color:#fff}
+.pos sup{font-size:24px;margin-left:2px}
+.pos small{font-size:20px;color:#dfe6ff;margin-left:4px}
+.lapt{font-size:16px;color:var(--hot2);margin-top:4px;letter-spacing:.06em}
+.time{font-size:22px;color:#fff;font-variant-numeric:tabular-nums;margin-top:2px}
+.hud-c{position:absolute;left:50%;transform:translateX(-50%);top:max(14px,env(safe-area-inset-top));width:min(46vw,520px)}
+.prog{position:relative;height:10px;border-radius:999px;background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.prog i{position:absolute;top:50%;width:26px;height:18px;margin:-9px 0 0 -13px;border-radius:3px;box-shadow:0 0 0 2px #fff,0 3px 6px rgba(0,0,0,.4);background-size:cover}
+.prog i.me{width:32px;height:22px;margin:-11px 0 0 -16px;box-shadow:0 0 0 3px var(--hot2),0 3px 8px rgba(0,0,0,.5);z-index:2}
+.prog .lapmk{position:absolute;top:-4px;bottom:-4px;width:2px;background:rgba(255,255,255,.55)}
+.hud-r{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:8px;pointer-events:auto}
+.ibtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:rgba(10,14,30,.6);font:400 18px var(--display);cursor:pointer;display:grid;place-items:center}
+.hud-b{position:absolute;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:16px;align-items:flex-end;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.speed{font-size:16px;color:#dfe6ff;text-align:right;min-width:120px}
+.speed b{font-size:40px;color:#fff;font-weight:400;font-variant-numeric:tabular-nums}
+.heat{width:170px;padding-bottom:8px}
+.heat span{font-size:12px;letter-spacing:.12em;color:#dfe6ff}
+.heat .bar{height:12px;border-radius:999px;background:rgba(0,0,0,.4);box-shadow:inset 0 0 0 2px rgba(255,255,255,.3);overflow:hidden;margin-top:3px}
+.heat .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#39e08a,#ffd23f 60%,#ff3d12);border-radius:999px}
+.heat.hot span{color:var(--bad)}
+#touch{position:fixed;inset:0;z-index:6;pointer-events:none}
+#touch .tl,#touch .tr{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));display:flex;gap:12px;pointer-events:auto}
+#touch .tl{left:max(14px,env(safe-area-inset-left))}
+#touch .tr{right:max(14px,env(safe-area-inset-right));align-items:flex-end}
+.tbtn{width:78px;height:78px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(10,14,30,.45);font:400 26px var(--display);color:#fff;
+  touch-action:none;display:grid;place-items:center;-webkit-user-select:none;user-select:none}
+.tbtn.on{background:rgba(255,255,255,.3);transform:scale(.95)}
+.tbtn.gas{width:104px;height:104px;background:rgba(255,90,31,.55);border-color:#ffb58f;font-size:20px}
+.tbtn.turbo{font-size:13px;background:rgba(38,214,245,.35);border-color:#9ef0ff}
+.tbtn.gas.on{background:rgba(255,90,31,.85)}
+.tbtn.gas{width:118px;height:118px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tbtn.gas small{font:700 10px var(--body);letter-spacing:.04em;opacity:.85}
+.tbtn.gas.turbo{background:rgba(38,214,245,.8);border-color:#dff9ff;box-shadow:0 0 26px rgba(38,214,245,.8)}
+@media (max-width:640px){body.touch .hud-b{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 96px)}}
+#count{position:fixed;inset:0;z-index:7;display:grid;place-items:center;pointer-events:none}
+#count .lights{display:flex;gap:14px;padding:14px 18px;border-radius:20px;background:rgba(8,10,20,.75);border:2px solid rgba(255,255,255,.2)}
+#count .lights i{width:46px;height:46px;border-radius:50%;background:#2a1010;box-shadow:inset 0 -6px 0 rgba(0,0,0,.35)}
+#count .lights i.r{background:#ff3140;box-shadow:0 0 26px #ff3140,inset 0 -6px 0 rgba(0,0,0,.2)}
+#count .lights i.g{background:#39ff7a;box-shadow:0 0 30px #39ff7a,inset 0 -6px 0 rgba(0,0,0,.2)}
+#count .go{font-family:var(--display);font-size:clamp(70px,16vw,150px);color:#fff;transform:skew(-9deg);text-shadow:0 6px 0 #0a7a39,0 0 40px rgba(57,255,122,.6);animation:pop .9s ease forwards}
+@keyframes pop{0%{transform:skew(-9deg) scale(.5);opacity:0}20%{transform:skew(-9deg) scale(1.15);opacity:1}70%{opacity:1}100%{transform:skew(-9deg) scale(1.3);opacity:0}}
+#toast{position:fixed;left:50%;top:26%;z-index:8;transform:translate(-50%,-50%);pointer-events:none;text-align:center;font-family:var(--display)}
+#toast div{font-size:clamp(26px,5vw,44px);transform:skew(-9deg);color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.35);animation:toast 1.5s ease forwards;white-space:nowrap}
+#toast div small{display:block;font-size:.5em;color:var(--hot2)}
+@keyframes toast{0%{opacity:0;transform:skew(-9deg) translateY(16px) scale(.8)}12%{opacity:1;transform:skew(-9deg) translateY(0) scale(1.06)}20%{transform:skew(-9deg) scale(1)}75%{opacity:1}100%{opacity:0;transform:skew(-9deg) translateY(-24px)}}
+#msg{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:rgba(10,14,30,.92);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-weight:700;font-size:14px;pointer-events:none;opacity:0;transition:opacity .2s;max-width:92vw;text-align:center}
+#msg.show{opacity:1}
+
+/* ---------- results / pause ---------- */
+#results,#pause{background:rgba(6,9,22,.55)}
+.rcard{width:min(520px,100%);padding:20px;max-height:100%;overflow:auto}
+.rcard h2{font-family:var(--display);font-weight:400;font-size:clamp(34px,7vw,52px);margin:4px 0 2px;text-align:center;transform:skew(-9deg)}
+.rcard .rs{text-align:center;color:var(--muted);font-weight:700;margin:0 0 12px}
+.rl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rl li{display:grid;grid-template-columns:40px 48px 1fr auto;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.05);font-weight:700}
+.rl li.me{background:rgba(255,178,30,.18);box-shadow:inset 0 0 0 2px var(--hot2)}
+.rl .p{font-family:var(--display);font-size:24px;text-align:center}
+.rl img{width:44px;height:29px;border-radius:3px}
+.rl .t{font-variant-numeric:tabular-nums;color:#dfe6ff}
+.best{text-align:center;margin-top:10px;color:var(--hot2);font-weight:800}
+.rotate{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:4;background:rgba(10,14,30,.8);padding:10px 14px;border-radius:12px;font-weight:700;font-size:14px;pointer-events:none;animation:fade 5s ease forwards}
+@keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
+@media (max-width:640px){
+  .pos{font-size:40px} .time{font-size:17px} .speed b{font-size:28px} .speed{min-width:80px;font-size:13px} .heat{width:110px}
+  .hud-c{width:40vw}
+  .tbtn{width:66px;height:66px;font-size:22px} .tbtn.gas{width:100px;height:100px}
+}
+@media (prefers-reduced-motion:reduce){#toast div,#count .go{animation-duration:.01s}}
+@media (max-height:520px){
+  #results .rcard .row{position:sticky;bottom:-20px;margin:10px -20px -20px;padding:10px 12px 12px;background:rgba(12,16,34,.97);border-top:1px solid var(--line)}
+  .rcard h2{font-size:30px}
+  .board li:nth-child(n+4){display:none}
+  #editor{gap:6px}
+  .ed-top .btn{padding:7px 12px;font-size:14px} .ed-top h2{font-size:17px} .seg button{padding:5px 9px}
+  .ed-view{height:118px}
+  .ed-tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none} .ed-tools .btn,.ed-tools select{padding:6px 10px;font-size:13px;flex:0 0 auto} .ed-tools .spacer{display:none}
+  .palette{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px} .pc canvas{height:36px} .pc b{font-size:13px}
+  .tcard{padding:12px 16px} .logo{font-size:38px;margin-top:0} .sub{display:none} .riders input{width:110px} .nations{max-height:92px} .row{margin-top:10px} .btn.big{font-size:17px;padding:11px 18px} .keys{display:none}
+}
+
+  /* the 3D version: panels sit beside the action instead of on top of it */
+  html,body{background:#0a0e22}#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #load{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;gap:10px;background:#0a0e22;color:#fff;text-align:center;transition:opacity .5s}#load.gone{opacity:0;pointer-events:none}#load b{font:400 clamp(2.6rem,10vw,5rem)/.9 'Russo One',Impact,sans-serif}#load[hidden]{display:none}
+  .tnav{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}.tnav .btn{min-height:40px;padding:0 14px;display:inline-grid;place-items:center;text-decoration:none;font-size:.9rem}
+  #title,#tour{background:linear-gradient(90deg,rgba(8,11,28,.86),rgba(8,11,28,.55) 42%,rgba(8,11,28,0) 68%)!important;justify-content:flex-start!important;align-items:center!important;place-items:center start!important;padding:14px max(20px,3vw)!important;backdrop-filter:none!important}
+  #title .tcard,#tour .tcard{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;width:min(520px,100%)!important;max-width:520px!important;margin:0!important;text-align:left;padding:0!important;max-height:100%;overflow-y:auto;scrollbar-width:none}
+  #title .logo,#tour .logo{text-align:left;align-items:flex-start}#title .row,#tour .row{justify-content:flex-start}#title .sub,#title .keys,#tour .sub{text-align:left}.logo.small{transform:scale(.72);transform-origin:0 100%}
+  #natGrid{max-height:min(20vh,190px)}#title .btn.big{font-size:1rem;padding:0 18px;min-height:50px}#title .row{margin-top:9px}#hHeatBox.slip #hHeatTxt{color:#8fe9ff}
+  #tourList{display:grid;gap:7px;margin:10px 0 14px}.ev{display:flex;align-items:center;gap:14px;text-align:left;background:rgba(12,17,40,.93);color:#fff;border:0;border-radius:12px;padding:8px 14px;cursor:pointer;font:700 1rem/1.25 'Exo 2',sans-serif;min-height:54px}.ev:hover:not(:disabled){background:rgba(38,52,104,.95)}.ev:disabled{opacity:.45;cursor:default}.ev small{display:block;font-weight:500;opacity:.8}.ev .md{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:400 1.1rem/1 'Russo One',sans-serif;background:rgba(255,255,255,.1);color:#1b1d27}.ev .m1{background:#ffcf3f}.ev .m2{background:#cfd6e4}.ev .m3{background:#d08a4a}
+  :focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+  @media (max-width:760px),(max-aspect-ratio:1/1){#title,#tour{background:linear-gradient(0deg,rgba(8,11,28,.95) 60%,rgba(8,11,28,.2))!important;align-items:flex-end!important;place-items:end start!important}#natGrid{max-height:19vh}}
+  @media (max-height:480px){#title .logo{transform:scale(.62);transform-origin:0 0;margin-bottom:-26px}#title .keys,#title .sub{display:none}#natGrid{max-height:88px}#title .tcard{width:min(620px,100%)!important;max-width:620px!important}#tourList{grid-template-columns:1fr 1fr}#tour .logo{display:none}#tour .tcard{width:min(720px,100%)!important;max-width:720px!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","studio":"./studio.js?v=20261226","./bikes-view.js":"./bikes-view.js?v=1b"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf"}}</script>
+</head>
+<body>
+<div id="load"><b>Country Bikes</b><span id="loadMsg" role="status">Building the stadium</span></div>
+<canvas id="game" aria-label="Country Bikes race view"></canvas>
+
+<div id="title" class="screen">
+  <div class="tcard card">
+    <nav class="tnav"><a class="btn ghost" href="/games/?from=bikes">Squish Arcade</a><button class="btn ghost" id="gfxBtn">Graphics: HD</button></nav>
+    <div class="logo"><span class="l1">COUNTRY</span><span class="l2">BIKES</span></div>
+    <p class="sub">Pick your flag, build a course and pin the throttle.</p>
+    <div class="lbl">Your nation <b id="natName"></b></div>
+    <div class="nations" id="natGrid" role="group" aria-label="Choose your nation"></div>
+    <div class="row">
+      <button class="btn hot big" id="bTour">World Tour</button>
+      <button class="btn big" id="bQuick">Quick race</button>
+      <button class="btn cyan big" id="bBuild">Track builder</button>
+    </div>
+    <div class="row">
+      <div class="seg" id="diffSeg" role="group" aria-label="Rival skill"><span>Rivals</span><button data-v="0">Easy</button><button data-v="1">Normal</button><button data-v="2">Hard</button><button data-v="3">Pro</button></div>
+      <label class="riders">Riders <input type="range" id="riders" min="2" max="50" step="1" aria-label="Number of riders"><b id="ridersN">4</b></label>
+    </div>
+    <div class="row">
+      <button class="btn hard" id="bHard" aria-pressed="false">Hardcore: Off</button>
+      <button class="btn" id="bWatch">Watch a race</button>
+      <button class="btn" id="bShared" hidden>Race shared track</button>
+    </div>
+    <p class="keys">Tuck in behind a rider to catch their slipstream. Hardcore means one crash and you're out.<br><kbd>↑</kbd> or <kbd>Space</kbd> gas &nbsp;·&nbsp; <kbd>←</kbd> <kbd>→</kbd> lean back / forward &nbsp;·&nbsp; <b>tap-tap and hold gas</b> for turbo<br>Land flat on the slope for a boost. Flip in the air for a bigger one. Don't overheat the turbo.</p>
+  </div>
+</div>
+
+<div id="tour" class="screen" hidden><div class="tcard card"><div class="logo small"><span class="l1">WORLD</span><span class="l2">TOUR</span></div><p class="sub">Finish in the top three to win a medal and open the next event.</p><div id="tourList"></div><div class="row"><button class="btn ghost" id="tourBack">Back</button></div></div></div>
+
+<div id="editor" class="screen" hidden>
+  <div class="ed-top">
+    <button class="btn" id="edBack">Menu</button>
+    <h2>TRACK BUILDER</h2>
+    <div class="spacer"></div>
+    <div class="seg" id="lapSeg" role="group" aria-label="Laps"><span>Laps</span><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button></div>
+    <button class="btn" id="edWatch">Watch</button>
+    <button class="btn hot" id="edRace">Race</button>
+  </div>
+  <div class="ed-view"><canvas id="edCanvas" aria-label="Track preview. Tap a piece to select it."></canvas><div class="ed-info" id="edInfo"></div></div>
+  <div class="ed-tools">
+    <button class="btn" id="tL" aria-label="Move piece left">◀ Move</button>
+    <button class="btn" id="tR" aria-label="Move piece right">Move ▶</button>
+    <button class="btn" id="tDup">Duplicate</button>
+    <button class="btn" id="tDel">Delete</button>
+    <button class="btn" id="tClear">Clear</button>
+    <div class="spacer"></div>
+    <select id="tPreset" aria-label="Load a preset track"><option value="">Load preset…</option></select>
+    <button class="btn" id="tRand">Random</button>
+    <button class="btn" id="tRandL">Long</button>
+    <button class="btn" id="tShare">Share</button>
+  </div>
+  <div class="palette" id="palette" aria-label="Track pieces. Tap to add."></div>
+</div>
+
+<div id="hud" hidden>
+  <div class="hud-l">
+    <div class="pos"><b id="hPos">1</b><sup id="hSuf">st</sup><small id="hOf">/4</small></div>
+    <div class="who" id="hWho" hidden></div>
+    <div class="lapt" id="hLap">LAP 1/2</div>
+    <div class="time" id="hTime">0:00.00</div>
+    <ol class="board" id="hBoard"></ol>
+  </div>
+  <div class="hud-c"><div class="prog" id="hProg"></div></div>
+  <div class="hud-r">
+    <button class="ibtn" id="bMusic" aria-label="Music on or off">♪</button>
+    <button class="ibtn" id="bPause" aria-label="Pause">II</button>
+  </div>
+  <div class="hud-b">
+    <div class="speed"><b id="hSpd">0</b> km/h</div>
+    <div class="heat" id="hHeatBox"><span id="hHeatTxt">TURBO</span><div class="bar"><i id="hHeat"></i></div></div>
+  </div>
+</div>
+<div id="touch" hidden>
+  <div class="tl"><button class="tbtn" data-k="back" aria-label="Lean back">⟲</button><button class="tbtn" data-k="fwd" aria-label="Lean forward">⟳</button></div>
+  <div class="tr"><button class="tbtn gas" data-k="gas" aria-label="Gas. Tap twice and hold for turbo.">GAS<small>tap-tap = turbo</small></button></div>
+</div>
+<div id="specbar" hidden>
+  <button class="btn" id="spPrev" aria-label="Follow the rider ahead">◀</button>
+  <button class="btn" id="spLead">Follow leader</button>
+  <button class="btn" id="spNext" aria-label="Follow the rider behind">▶</button>
+  <button class="btn" id="spSkip">Results ▸</button>
+</div>
+<div id="review" hidden>
+  <div class="rv-top"><b>COURSE REVIEW</b><span id="rvInfo"></span></div>
+  <div class="rv-bar">
+    <button class="btn" id="rvStart" aria-label="Jump to the start">Start</button>
+    <button class="btn" id="rvPrev">◀ DNP</button>
+    <button class="btn" id="rvNext">DNP ▶</button>
+    <button class="btn" id="rvEnd" aria-label="Jump to the podium">Podium</button>
+    <button class="btn" id="rvOut" aria-label="Zoom out">Zoom −</button><button class="btn" id="rvIn" aria-label="Zoom in">Zoom +</button><button class="btn" id="rvFit">Whole course</button>
+    <button class="btn hot" id="rvBack">Results</button>
+  </div>
+</div>
+<div id="count" hidden></div>
+<div id="toast" aria-live="polite"></div>
+<div id="msg" role="status"></div>
+<div class="rotate" id="rotate" hidden>Turn your phone sideways for a bigger view</div>
+
+<div id="results" class="screen" hidden>
+  <div class="rcard card">
+    <h2 id="rTitle">1st place!</h2>
+    <p class="rs" id="rSub"></p>
+    <ol class="rl" id="rList"></ol>
+    <div class="best" id="rBest"></div>
+    <div class="row">
+      <button class="btn hot" id="rNext" hidden>Next event</button>
+      <button class="btn" id="rAgain">Race again</button>
+      <button class="btn cyan" id="rEdit">Edit track</button>
+      <button class="btn" id="rNew">New random track</button>
+      <button class="btn" id="rReview">Review course</button>
+      <button class="btn ghost" id="rMenu">Menu</button>
+    </div>
+  </div>
+</div>
+<div id="pause" class="screen" hidden>
+  <div class="rcard card">
+    <h2>Paused</h2>
+    <div class="row">
+      <button class="btn hot" id="pResume">Resume</button>
+      <button class="btn" id="pRestart">Restart</button>
+      <button class="btn cyan" id="pEdit">Edit track</button>
+      <button class="btn ghost" id="pMenu">Menu</button>
+    </div>
+    <p class="keys"><kbd>↑</kbd>/<kbd>Space</kbd> gas · <kbd>←</kbd><kbd>→</kbd> lean · tap-tap &amp; hold gas = turbo · <kbd>R</kbd> restart · <kbd>Esc</kbd> pause</p>
+  </div>
+</div>
+
+<!-- Search crawlers get the page text only (the engine is skipped for them so their renderers never time out). -->
+<script>if (!/bot|crawler|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent)) import("./bikes.js?v=1b").then(function () { requestAnimationFrame(function () { setTimeout(function () { var l = document.getElementById("load"); l.classList.add("gone"); setTimeout(function () { l.hidden = true; }, 500); }, 60); }); }).catch(function (e) { console.error(e); document.getElementById("loadMsg").textContent = document.createElement("canvas").getContext("webgl2") ? "The game could not load (" + String(e && e.message || e).slice(0, 140) + "). Check your connection and refresh." : "This game needs WebGL 2. Try the latest Chrome, Edge, Safari or Firefox."; });</script>
+</body>
+</html>

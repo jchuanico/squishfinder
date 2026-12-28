@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Squish Arcade: Free Squishmallow Games | Squish Finder</title>
-<meta name="description" content="Free Squishmallow-style games in your browser: Dream Catcher 3D claw machine, Squish Pickleball doubles and Squish Pinball. No sign-up, global leaderboards, works on phones.">
+<meta name="description" content="Free Squishmallow-style games in your browser: Dream Catcher 3D claw machine, Squish Pickleball doubles and Squish Pinball, plus marble racing, motocross, a world strategy game and a quiz. No sign-up, global leaderboards, works on phones.">
 <meta name="theme-color" content="#2a1d47">
 <link rel="canonical" href="https://squishfinder.ca/games/">
 <meta property="og:title" content="Squish Arcade: free Squishmallow games">
@@ -18,7 +18,11 @@
 {"@context":"https://schema.org","@type":"ItemList","name":"Squish Arcade","itemListElement":[
 {"@type":"ListItem","position":1,"url":"https://squishfinder.ca/games/dream-catcher","name":"Dream Catcher: 3D Squishmallow claw game"},
 {"@type":"ListItem","position":2,"url":"https://squishfinder.ca/games/pickleball","name":"Squish Pickleball"},
-{"@type":"ListItem","position":3,"url":"https://squishfinder.ca/games/pinball","name":"Squish Pinball"}]}
+{"@type":"ListItem","position":3,"url":"https://squishfinder.ca/games/pinball","name":"Squish Pinball"},
+{"@type":"ListItem","position":4,"url":"https://squishfinder.ca/games/marble","name":"Marble Nations Cup"},
+{"@type":"ListItem","position":5,"url":"https://squishfinder.ca/games/bikes","name":"Country Bikes"},
+{"@type":"ListItem","position":6,"url":"https://squishfinder.ca/games/conquest","name":"Flag Conquest"},
+{"@type":"ListItem","position":7,"url":"https://squishfinder.ca/games/trivia","name":"Trivia 2032"}]}
 </script>
 <style>
   :root{--bg:#1d1433;--bg2:#2e2152;--card:#3a2b63;--ink:#fff6fb;--soft:#cbbde6;--pink:#ff7fae;--pink2:#ff5c97;--gold:#ffd166;--purple:#8f73e6}
@@ -68,6 +72,15 @@
   .play{position:relative;overflow:hidden;margin-top:12px;align-self:stretch;text-align:center;font-weight:800;font-size:1.25rem;border-radius:999px;padding:9px 0;color:#fff;text-shadow:0 2px 0 rgba(120,0,60,.55);
     background:linear-gradient(180deg,#ff9fce 0,#ff4f9a 48%,#f02a7f 52%,#ff5fa5 100%);box-shadow:inset 0 2px 1px rgba(255,255,255,.7),inset 0 -3px 6px rgba(130,0,70,.45),0 5px 0 #93154f,0 14px 26px rgba(255,40,130,.35)}
   .game:hover .play{filter:brightness(1.08)}
+  .others{margin-top:34px}.others h2{font-size:1.7rem;margin:0 0 12px;line-height:1}
+  .ogrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .ogame{display:flex;flex-direction:column;border-radius:22px;overflow:hidden;text-decoration:none;color:var(--ink);background:linear-gradient(180deg,#3a2478,#21134a);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18),0 18px 36px -16px rgba(0,0,0,.85);transition:transform .2s cubic-bezier(.2,.8,.3,1.2)}
+  .ogame:hover,.ogame:focus-visible{transform:translateY(-6px)}.ogame:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+  .ogame img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover}
+  .otxt{display:flex;flex-direction:column;gap:3px;padding:10px 14px 14px;flex:1}.otxt b{font-size:1.25rem;line-height:1.1;font-weight:800}.otxt span{color:var(--soft);font-size:.9rem;line-height:1.3}.otxt small{margin-top:auto;padding-top:6px;color:var(--gold);font-weight:700;font-size:.86rem}
+  @media (max-width:900px){.ogrid{grid-template-columns:1fr 1fr}}
+  @media (max-width:420px){.ogrid{gap:10px}.otxt{padding:8px 11px 12px}.otxt b{font-size:1.08rem}.otxt span{font-size:.84rem}}
+  @media (prefers-reduced-motion:reduce){.ogame{transition:none}}
   .quizband{display:flex;align-items:center;gap:14px;margin-top:26px;padding:14px 18px;border-radius:26px;text-decoration:none;color:#4a3b5c;
     background:linear-gradient(135deg,#ffe3ef,#fff3c9);box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .15s ease}
   .quizband:hover,.quizband:focus-visible{transform:translateY(-3px)}
@@ -135,6 +148,28 @@
     </a>
   </div>
 
+  <section class="others" aria-labelledby="othersT">
+    <h2 id="othersT">Other games</h2>
+    <div class="ogrid">
+    <a class="ogame" href="/games/marble?from=arcade" data-game="marble">
+      <img src="art/marble.webp?v=20261227" width="640" height="640" alt="Glass flag marbles rolling down blue rails past a spinning saw" loading="lazy">
+      <span class="otxt"><b>Marble Nations Cup</b><span>Flick your country's marble down a giant wooden machine and win the cup.</span><small data-you>64 nations, one winner</small></span>
+    </a>
+    <a class="ogame" href="/games/bikes?from=arcade" data-game="bikes">
+      <img src="art/bikes.webp?v=20261227" width="640" height="640" alt="Motocross riders racing around the inside of a steel loop" loading="lazy">
+      <span class="otxt"><b>Country Bikes</b><span>3D motocross with flips, giant loops and your own track builder.</span><small data-you>Eight World Tour medals to win</small></span>
+    </a>
+    <a class="ogame" href="/games/conquest?from=arcade" data-game="conquest">
+      <img src="art/conquest.webp?v=20261227" width="640" height="640" alt="Toy soldiers and flags on carved islands in a blue sea" loading="lazy">
+      <span class="otxt"><b>Flag Conquest</b><span>Roll real dice and out-think three rivals to rule the world.</span><small data-you>36 nations to lead</small></span>
+    </a>
+    <a class="ogame" href="/games/trivia?from=arcade" data-game="trivia">
+      <img src="art/trivia.webp?v=20261227" width="640" height="640" alt="The Earth from space with a Canadian flag planted on it" loading="lazy">
+      <span class="otxt"><b>Trivia 2032</b><span>Flags, capitals, animals, space and the human body, for grades 3 to 8.</span><small data-you>New daily challenge every day</small></span>
+    </a>
+    </div>
+  </section>
+
   <a class="quizband" href="/?from=arcade-band">
     <span class="qb-art" data-qb="archie,cam,wendy"></span>
     <span class="qb-txt"><b>Which Squishmallow are you?</b><span>Take the free 1-minute quiz and meet your perfect squish match.</span></span>
@@ -171,6 +206,13 @@
   if (claw && claw.plays) set("claw", "you", "Best " + n(claw.best) + " · " + Object.keys(claw.shelf || {}).length + "/24 on your shelf");
   if (pk && pk.games) set("pickle", "you", pk.wins + (pk.wins === 1 ? " win" : " wins") + " in " + pk.games + (pk.games === 1 ? " game" : " games"));
   if (pin && pin.score) set("pin", "you", "Best " + n(pin.score));
+
+  // the other games keep their progress on this device too
+  function other(id, text) { if (text) card(id).querySelector("[data-you]").textContent = text; }
+  function many(k, one) { return k + " " + one + (k === 1 ? "" : "s"); }
+  var cups = load("mnc_wins", 0), medals = (load("cb_tour", []) || []).filter(Boolean).length, worlds = load("fc_wins", 0), quiz = 0;
+  try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf("t32_best_") === 0) quiz = Math.max(quiz, +load(k, 0) || 0); } } catch (e) {}
+  other("marble", cups && many(cups, "cup") + " won"); other("bikes", medals && medals + " of 8 medals won"); other("conquest", worlds && many(worlds, "world") + " won"); other("trivia", quiz && "Best " + n(quiz) + " points");
 
   // global leaders
   var url = window.CONFIG && CONFIG.voteEndpoint;
