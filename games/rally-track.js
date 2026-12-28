@@ -209,7 +209,10 @@ export function buildTrack() {
 
   /* ---- scenery that can be hit: trees, rocks, tyre walls, bouncy mushrooms ---- */
   const things = [], GRID = 44, hash = Array.from({ length: GRID * GRID }, () => []);
-  const free = (x, z, pad) => { const o = cellAt(x, z); return edge[o] > pad && cutE[o] > pad * 0.7 && H[o] > WATER + 0.5; };
+  // straight-on landing lines after every jump and shortcut: nothing solid may stand there, because karts arrive by air
+  const lines = jumps.map((j) => { const i = Math.round((j.s + j.up) / road.ds) % road.n; return [road.x[i], road.z[i], road.tx[i], road.tz[i], 78]; }).concat(cuts.map((q) => { const c = q.c, i = c.n - 1; return [c.x[i], c.z[i], c.tx[i], c.tz[i], 34]; }));
+  const landing = (x, z) => lines.some(([a, b, tx, tz, len]) => { const dx = x - a, dz = z - b, u = dx * tx + dz * tz; return u > -4 && u < len && Math.abs(dx * -tz + dz * tx) < 6.5 + u * 0.07; });
+  const free = (x, z, pad) => { const o = cellAt(x, z); return edge[o] > pad && cutE[o] > pad * 0.7 && H[o] > WATER + 0.5 && !landing(x, z); };
   const put = (kind, x, z, r, tall, size, hard) => { const t = { kind, x, z, y: height(x, z), r, tall, size, rot: rnd() * 6.283, tint: rnd(), hard: hard === undefined ? 1 : hard, hit: 0 }; things.push(t); const u = clamp(Math.floor((x + HALF) / 10), 0, GRID - 1), v = clamp(Math.floor((z + HALF) / 10), 0, GRID - 1); hash[v * GRID + u].push(t); return t; };
   const crowd = (x, z, r) => { for (const t of around(x, z)) if ((t.x - x) ** 2 + (t.z - z) ** 2 < (t.r + r) ** 2) return true; return false; };
   function around(x, z) { const u = Math.floor((x + HALF) / 10), v = Math.floor((z + HALF) / 10), out = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const i = u + a, j = v + b; if (i >= 0 && j >= 0 && i < GRID && j < GRID) for (const t of hash[j * GRID + i]) out.push(t); } return out; }

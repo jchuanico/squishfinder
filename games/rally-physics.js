@@ -21,6 +21,7 @@ export class Kart {
     this.steer = 0; this.surf = SURF.dirt; this.ground = 4; this.air = 0; this.meter = 40; this.turbo = 0; this.dash = 0; this.speed = 0; this.slip = 0;
     this.drift = 0; this.charge = 0; this.trick = null; this.rpm = 0.2; this.gear = 1; this.stun = 0; this.wet = 0; this.ghost = 0; this.stuck = 0; this.flip = 0; this.events = [];
     this.loc = { s: 0, i: 0, lat: 0, d: 0, cut: -1 }; this.lap = 0; this.prog = 0; this.last = 0; this.laps = []; this.lapT = 0; this.done = 0; this.rank = 1; this.wrong = 0; this.lift = 0; this.airMax = 0; this.held = false; this.squash = 0;
+    this.top = 0; this.out = 0; this.outT = 0; this.gone = false; this.poofed = 0; this.safe = 5; this.airLeft = 0; this.sunk = 0; this.pop = 0; // everything a new race must clear
   }
   ev(t, a, b) { if (this.events.length < 24) this.events.push({ t, a, b }); }
   axes() {
@@ -51,8 +52,16 @@ export class Race {
   step(dt) { this.acc = Math.min(this.acc + dt, 0.1); while (this.acc >= DT) { this.acc -= DT; this.tick(); } }
   tick() {
     this.t += DT; if (this.go && !this.over) this.clock += DT;
-    for (let i = 0; i < this.karts.length; i++) { const k = this.karts[i]; if (i !== this.o.player || this.auto || k.done) this.think(k, i); this.drive(k); }
+    for (let i = 0; i < this.karts.length; i++) { const k = this.karts[i]; if (k.gone) continue; if (k.out) { k.outT += DT; Object.assign(k.in, { gas: 0, steer: 0, brake: 0, drift: false, boost: false, trick: 0, reset: false }); this.drive(k); if (k.outT > 2.2) k.gone = true; continue; }
+      if (i !== this.o.player || this.auto || k.done) this.think(k, i); this.drive(k); }
     this.bump(); this.pickups(); this.where();
+  }
+
+  /* leave the road and hit something hard (or land in the water) and there is a chance, o.knock, that your race is over. Tyre walls and hay are soft and never count. */
+  smash(k, soft, fell) {
+    if (!this.o.knock || !this.go || k.done || k.out || this.clock < k.safe || soft) return false; if (!fell && (k.loc.cut >= 0 || Math.abs(k.loc.lat) < this.T.road.w[k.loc.i] + 0.6)) return false;
+    k.safe = this.clock + 3; if (Math.random() >= this.o.knock) { k.ev("close"); return false; }
+    k.out = this.clock || 0.01; k.outT = 0; k.ghost = 99; k.trick = null; k.drift = 0; k.turbo = k.dash = 0; k.v.x *= 0.5; k.v.z *= 0.5; k.v.y = Math.max(k.v.y, 0) + 8; k.w.x += 4; k.w.y += 5; k.w.z += Math.random() < 0.5 ? 7 : -7; k.ev("out"); return true;
   }
 
   /* ================= one kart, one step ================= */
@@ -142,13 +151,13 @@ export class Race {
     /* the frame never goes through the ground */
     let gy = T.height(p.x, p.z); if (env.frozen && gy < WATER) gy = WATER; if (p.y < gy + 0.36) { p.y = gy + 0.36; T.normal(p.x, p.z, n0, 0.7); const vn = dot(v, n0); if (vn < 0) { v.x -= n0.x * vn * 1.05; v.y -= n0.y * vn * 1.05; v.z -= n0.z * vn * 1.05; } }
     /* cliffs act as walls */
-    const hv = Math.hypot(v.x, v.z); if (hv > 2) { const ax = v.x / hv, az = v.z / hv, h1 = T.height(p.x + ax * 1.5, p.z + az * 1.5); if (h1 - gy > 1.75 && h1 > p.y + 0.5) { T.normal(p.x + ax * 1.1, p.z + az * 1.1, n0, 0.6); const m = Math.hypot(n0.x, n0.z); if (m > 0.45) { const nx = n0.x / m, nz = n0.z / m, vn = v.x * nx + v.z * nz; if (vn < 0) { v.x -= nx * vn * 1.35; v.z -= nz * vn * 1.35; if (vn < -5) { k.ev("crash", -vn); k.squash = Math.min(1, -vn / 16); } } } } }
+    const hv = Math.hypot(v.x, v.z); if (hv > 2) { const ax = v.x / hv, az = v.z / hv, h1 = T.height(p.x + ax * 1.5, p.z + az * 1.5); if (h1 - gy > 1.75 && h1 > p.y + 0.5) { T.normal(p.x + ax * 1.1, p.z + az * 1.1, n0, 0.6); const m = Math.hypot(n0.x, n0.z); if (m > 0.45) { const nx = n0.x / m, nz = n0.z / m, vn = v.x * nx + v.z * nz; if (vn < 0) { v.x -= nx * vn * 1.35; v.z -= nz * vn * 1.35; if (vn < -5) { k.ev("crash", -vn); k.squash = Math.min(1, -vn / 16); this.smash(k); } } } } }
     /* trees, rocks, tyre walls, mushrooms */
     if (k.ghost <= 0) for (const o of T.around(p.x, p.z)) {
       const dx = p.x - o.x, dz = p.z - o.z, R = o.r + U.body * 0.85, d2 = dx * dx + dz * dz; if (d2 > R * R || p.y - 0.4 > o.y + o.tall) continue;
       if (o.kind === "bouncer") { if (v.y < 4) { v.y = 10.5; const hv2 = Math.hypot(v.x, v.z); if (hv2 < 20) { v.x += f.x * 3; v.z += f.z * 3; } o.hit = 1; k.ev("boing"); k.squash = 0.8; } continue; }
       const d = Math.sqrt(d2) || 0.01, nx = dx / d, nz = dz / d, vn = v.x * nx + v.z * nz; p.x = o.x + nx * R; p.z = o.z + nz * R;
-      if (vn < 0) { const e = 1 + 0.35 * o.hard + (o.hard < 1 ? 0.3 : 0); v.x -= nx * vn * e; v.z -= nz * vn * e; w.y += (nx * f.z - nz * f.x) * vn * 0.08; o.hit = Math.min(1, -vn / 9); if (vn < -4) { k.ev("crash", -vn, o.kind); k.squash = Math.min(1, -vn / 15); if (vn < -13 && o.hard === 1) { k.stun = Math.max(k.stun, 0.35); v.y += 2.5; } } }
+      if (vn < 0) { const e = 1 + 0.35 * o.hard + (o.hard < 1 ? 0.3 : 0); v.x -= nx * vn * e; v.z -= nz * vn * e; w.y += (nx * f.z - nz * f.x) * vn * 0.08; o.hit = Math.min(1, -vn / 9); if (vn < -4) { k.ev("crash", -vn, o.kind); k.squash = Math.min(1, -vn / 15); if (vn < -13 && o.hard === 1) { k.stun = Math.max(k.stun, 0.35); v.y += 2.5; } this.smash(k, o.hard < 1); } }
     }
     /* revs and gears, for the sound and the exhaust */
     const s = Math.abs(k.speed), G = [0, 8, 14, 20.5, 27, 44]; if (on > 1) { while (k.gear < 5 && s > G[k.gear] * 1.02) { k.gear++; k.ev("shift"); } while (k.gear > 1 && s < G[k.gear - 1] * 0.82) k.gear--; } const base = clamp((s - G[k.gear - 1] * 0.55) / (G[k.gear] - G[k.gear - 1] * 0.55), 0, 1.1);
@@ -157,6 +166,7 @@ export class Race {
     if (inWater && !k.wet && s > 4) k.ev("splash", s); k.wet = inWater;
     k.flip = u.y < 0.15 && on > 0 ? k.flip + DT : 0; const deep = !env.frozen && gy < WATER - 0.75 && p.y < WATER + 0.55; k.sunk = deep ? (k.sunk || 0) + DT : 0; if (deep) { v.x *= 1 - 2.2 * DT; v.z *= 1 - 2.2 * DT; if (v.y < -1.5) v.y *= 1 - 5 * DT; }
     if (this.go && !k.done && gas > 0.5 && s < 1.2 && on) k.stuck += DT; else k.stuck = Math.max(0, k.stuck - DT * 2);
+    if (k.out) return; if ((k.sunk > 0.75 || k.flip > 1.1 || Math.abs(p.x) > 214 || Math.abs(p.z) > 214) && this.smash(k, false, true)) return;
     if (k.sunk > 0.75 || k.flip > 1.1 || k.stuck > (k === this.karts[this.o.player] && !this.auto ? 4 : 1.8) || Math.abs(p.x) > 214 || Math.abs(p.z) > 214 || c.reset || !(p.y > -20)) this.rescue(k);
   }
   land(k, vy, air) {
@@ -171,27 +181,38 @@ export class Race {
   }
 
   /* karts are squishy: they squash together, then spring apart */
-  bump() {
-    const K = this.karts; for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) {
-      const a = K[i], b = K[j]; if (a.ghost > 0 || b.ghost > 0) continue; const dx = b.p.x - a.p.x, dy = b.p.y - a.p.y, dz = b.p.z - a.p.z, d2 = dx * dx + dy * dy + dz * dz, R = 1.9; if (d2 > R * R || d2 < 1e-6) continue;
-      const d = Math.sqrt(d2), nx = dx / d, ny = dy / d * 0.4, nz = dz / d, push = (R - d), ma = a.stats.mass, mb = b.stats.mass, wa = mb / (ma + mb), wb = 1 - wa; a.p.x -= nx * push * wa * 0.5; a.p.z -= nz * push * wa * 0.5; b.p.x += nx * push * wb * 0.5; b.p.z += nz * push * wb * 0.5;
-      const rv = (b.v.x - a.v.x) * nx + (b.v.y - a.v.y) * ny + (b.v.z - a.v.z) * nz; if (rv < 0) { const J = -rv * 1.45; a.v.x -= nx * J * wa; a.v.y -= ny * J * wa; a.v.z -= nz * J * wa; b.v.x += nx * J * wb; b.v.y += ny * J * wb; b.v.z += nz * J * wb; if (rv < -1.8) { a.ev("bump", -rv); b.ev("bump", -rv); a.squash = Math.max(a.squash, Math.min(1, -rv / 9)); b.squash = Math.max(b.squash, Math.min(1, -rv / 9)); } }
+  bump() { // each kart is two circles, nose and tail, so they lean on each other instead of passing through
+    const K = this.karts, R = 2.2, E = [-0.72, 0.72]; for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) {
+      const a = K[i], b = K[j]; if (a.ghost > 0 || b.ghost > 0) continue; const dx = b.p.x - a.p.x, dz = b.p.z - a.p.z; if (Math.abs(b.p.y - a.p.y) > 1.5 || dx * dx + dz * dz > 14) continue;
+      let m = 1e9, ex = 0, ez = 0, pa = 0, pb = 0; for (const u of E) for (const w of E) { const x = dx + b.f.x * w - a.f.x * u, z = dz + b.f.z * w - a.f.z * u, d2 = x * x + z * z; if (d2 < m) { m = d2; ex = x; ez = z; pa = u; pb = w; } } if (m > R * R) continue;
+      const d = Math.sqrt(m) || 0.01, nx = ex / d, nz = ez / d, ma = a.stats.mass, mb = b.stats.mass, wa = mb / (ma + mb), wb = 1 - wa, push = Math.min(0.09, (R - d) * 0.3); a.p.x -= nx * push * wa; a.p.z -= nz * push * wa; b.p.x += nx * push * wb; b.p.z += nz * push * wb;
+      const rv = (b.v.x - a.v.x) * nx + (b.v.z - a.v.z) * nz; if (rv < 0) { const J = -rv * 1.3; a.v.x -= nx * J * wa; a.v.z -= nz * J * wa; b.v.x += nx * J * wb; b.v.z += nz * J * wb; a.w.y -= pa * (a.f.z * nx - a.f.x * nz) * J * 0.1; b.w.y += pb * (b.f.z * nx - b.f.x * nz) * J * 0.1; if (rv < -1.8) { a.ev("bump", -rv); b.ev("bump", -rv); a.squash = Math.max(a.squash, Math.min(1, -rv / 9)); b.squash = Math.max(b.squash, Math.min(1, -rv / 9)); } }
     }
   }
-  pickups() { const H = this.T.hearts; for (let i = 0; i < H.length; i++) { if (this.taken[i] > 0) { this.taken[i] -= DT; continue; } const h = H[i]; if (h.ice && !this.env.frozen) continue; for (const k of this.karts) { const dx = h.x - k.p.x, dz = h.z - k.p.z; if (dx * dx + dz * dz < 3.2 && Math.abs(h.y - k.p.y) < 1.9) { this.taken[i] = 7; k.meter = Math.min(100, k.meter + 16); k.ev("heart", i); break; } } } }
+  pickups() { const H = this.T.hearts; for (let i = 0; i < H.length; i++) { if (this.taken[i] > 0) { this.taken[i] -= DT; continue; } const h = H[i]; if (h.ice && !this.env.frozen) continue; for (const k of this.karts) { if (k.out) continue; const dx = h.x - k.p.x, dz = h.z - k.p.z; if (dx * dx + dz * dz < 3.2 && Math.abs(h.y - k.p.y) < 1.9) { this.taken[i] = 7; k.meter = Math.min(100, k.meter + 16); k.ev("heart", i); break; } } } }
 
   /* laps, order, wrong way */
   where() {
     const T = this.T, L = T.len;
     for (const k of this.karts) {
-      T.locate(k.p.x, k.p.z, k.loc.i, k.loc, this.env.frozen); let d = k.loc.s - k.last; if (d > L / 2) d -= L; if (d < -L / 2) d += L; k.last = k.loc.s; k.prog += d;
+      if (k.out) continue; T.locate(k.p.x, k.p.z, k.loc.i, k.loc, this.env.frozen); let d = k.loc.s - k.last; if (d > L / 2) d -= L; if (d < -L / 2) d += L; k.last = k.loc.s; k.prog += d;
       if (this.go && !k.done) { k.lapT += DT; const lap = Math.floor(k.prog / L) + 1; if (lap > (k.top || 0) && k.prog > 0) { if (k.top) { k.laps.push(k.lapT); k.ev("lap", lap, k.lapT); k.lapT = 0; } k.top = lap; k.lap = lap; if (lap > this.o.laps) { k.done = this.clock; k.lap = this.o.laps; k.ev("finish"); } } }
       const r = T.road, i = k.loc.i; k.wrong = this.go && Math.hypot(k.v.x, k.v.z) > 4 && k.v.x * r.tx[i] + k.v.z * r.tz[i] < -3 && k.loc.cut < 0 ? k.wrong + DT : 0;
     }
-    const o = this.karts.slice().sort((a, b) => (a.done && b.done ? a.done - b.done : a.done ? -1 : b.done ? 1 : b.prog - a.prog)); o.forEach((k, i) => { k.rank = i + 1; }); this.order = o;
+    const o = this.karts.slice().sort((a, b) => (a.out || b.out ? (a.out && b.out ? b.out - a.out : a.out ? 1 : -1) : a.done && b.done ? a.done - b.done : a.done ? -1 : b.done ? 1 : b.prog - a.prog)); o.forEach((k, i) => { k.rank = i + 1; }); this.order = o;
   }
 
   /* ================= computer drivers ================= */
+  bend(k, sp, nerve) { // how hard this kart must slow for the bends coming up
+    const r = this.T.road; let out = 0; for (let q = 6; q < 24 + sp * 1.7; q += 5) { const j = (k.loc.i + Math.round(q / r.ds)) % r.n, vm = Math.sqrt(27 * nerve * (0.75 + 0.25 * (this.env.snow > 0.6 ? 0.55 : 1)) / Math.max(0.004, Math.abs(r.k[j]))); out = Math.max(out, (sp * sp - vm * vm) / (2 * Math.max(3, q))); } return out;
+  }
+  path(k, m, lat) { // the point m metres further along the road, or along the shortcut this kart is on
+    const T = this.T, r = T.road; if (k.loc.cut >= 0) { const q = T.cuts[k.loc.cut], c = q.c, j = (k.loc.ci || 0) + Math.round(m / c.ds); if (j < c.n) return { x: c.x[j], z: c.z[j] }; const i = (Math.round(q.s1 / r.ds) + j - c.n) % r.n; return { x: r.x[i], z: r.z[i] }; }
+    const i = (k.loc.i + Math.round(m / r.ds)) % r.n; lat = lat || 0; return { x: r.x[i] - r.tz[i] * lat, z: r.z[i] + r.tx[i] * lat };
+  }
+  turnings(k, m) { // points m metres ahead down any shortcut that opens right here
+    const T = this.T, L = T.len, out = []; if (k.loc.cut >= 0) return out; for (const q of T.cuts) { if (q.ice && !this.env.frozen) continue; let a = q.s0 - k.loc.s; if (a < -L / 2) a += L; if (a > 16 || a < -14) continue; const c = q.c, j = clamp(Math.round((m - a) / c.ds), 0, c.n - 1); out.push({ x: c.x[j], z: c.z[j] }); } return out;
+  }
   think(k, i) {
     const T = this.T, r = T.road, L = T.len, A = this.ai[i], c = k.in, me = this.karts[this.o.player], sp = Math.hypot(k.v.x, k.v.z); c.reset = false;
     if (!this.go) { c.gas = Math.sin(this.t * 5 + A.seed) > 0.2 ? 1 : 0; c.steer = 0; c.brake = 0; c.boost = c.drift = false; return; }
@@ -203,9 +224,9 @@ export class Race {
     else {
       /* racing line: drift towards the inside of the next bend, and around slower karts */
       let kk = 0; for (let j = 4; j < 60; j += 6) kk += r.k[(k.loc.i + j) % r.n]; const inside = clamp(kk / 10 * 95, -1, 1) * 2.7; let dodge = 0;
-      for (const o of this.karts) { if (o === k) continue; const dx = o.p.x - k.p.x, dz = o.p.z - k.p.z, fd = dx * k.f.x + dz * k.f.z, sd = dx * k.l.x + dz * k.l.z; if (fd > 0 && fd < 9 && Math.abs(sd) < 2.1) dodge += (sd > 0 ? 1 : -1) * (1 - fd / 9) * 3; }
+      for (const o of this.karts) { if (o === k || o.out) continue; const dx = o.p.x - k.p.x, dz = o.p.z - k.p.z, fd = dx * k.f.x + dz * k.f.z, sd = dx * k.l.x + dz * k.l.z; if (fd > 0 && fd < 11 && Math.abs(sd) < 2.7) dodge += (sd > 0 ? 1 : -1) * (1 - fd / 11) * 3.6; }
       A.want = clamp(inside + Math.sin(this.t * 0.35 + A.seed * 4) * 1.5 + dodge, -r.w[k.loc.i] + 1.6, r.w[k.loc.i] - 1.6); A.lat += clamp(A.want - A.lat, -DT * 4, DT * 4);
-      const j = (k.loc.i + Math.round(ahead / r.ds)) % r.n; tx = r.x[j] - r.tz[j] * A.lat; tz = r.z[j] + r.tx[j] * A.lat; for (let q = 6; q < 24 + sp * 1.7; q += 5) { const j2 = (k.loc.i + Math.round(q / r.ds)) % r.n, vm = Math.sqrt(27 * A.nerve * (0.75 + 0.25 * (this.env.snow > 0.6 ? 0.55 : 1)) / Math.max(0.004, Math.abs(r.k[j2]))), need = (sp * sp - vm * vm) / (2 * Math.max(3, q)); bend = Math.max(bend, need); }
+      const j = (k.loc.i + Math.round(ahead / r.ds)) % r.n; tx = r.x[j] - r.tz[j] * A.lat; tz = r.z[j] + r.tx[j] * A.lat; bend = this.bend(k, sp, A.nerve);
     }
     const yaw = Math.atan2(k.f.x, k.f.z), want = Math.atan2(tx - k.p.x, tz - k.p.z); let e = want - yaw; while (e > Math.PI) e -= 2 * Math.PI; while (e < -Math.PI) e += 2 * Math.PI;
     c.steer = clamp(e * 2.7, -1, 1); c.brake = bend > 13 && sp > 11 ? clamp((bend - 11) / 12, 0, 1) : 0; c.gas = c.brake > 0.3 || (Math.abs(e) > 1.3 && sp > 8) ? 0 : 1;
@@ -213,7 +234,7 @@ export class Race {
     const straight = Math.abs(e) < 0.16 && bend < 2; c.boost = (straight && k.meter > (k.turbo > 0 ? 4 : 62)) || (!!cut && cut.id === "canyon" && k.loc.cut < 0 + 1 && k.meter > 0 && k.air === 0 && sp < 33); if (c.boost && cut && cut.jump === undefined && cut.ice) c.boost = straight;
     c.trick = k.air > 0.16 && k.airLeft > 0.55 && Math.sin(this.t * 3 + A.seed * 5) > 0.1 ? 1 + Math.floor((A.seed * 3 + this.t) % 4) : 0;
     /* keep it close: a gentle pull towards the player's position in the race */
-    const gap = me && me !== k && !this.auto ? k.prog - me.prog : 0, lv = [0.9, 0.965, 1.02][this.o.level]; k.pace = clamp(lv - gap * 0.0011, lv - 0.1, lv + 0.055) * (0.985 + 0.03 * Math.sin(A.seed * 7));
+    const gap = me && me !== k && !me.out && !this.auto ? k.prog - me.prog : 0, lv = [0.9, 0.965, 1.02][this.o.level]; k.pace = clamp(lv - gap * 0.0011, lv - 0.1, lv + 0.055) * (0.985 + 0.03 * Math.sin(A.seed * 7));
     if (k.done) { k.pace = 0.6; c.boost = false; }
   }
 }

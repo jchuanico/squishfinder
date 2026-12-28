@@ -76,10 +76,14 @@
   .call.on{animation:call 1.5s both}.call.gold b{color:var(--gold)}.call.pink b{color:#ff8ab8}.call.ice b{color:#a9ecff}.call.tip{top:64%}.call.tip b{font-size:1.9rem}.call.tip.on{animation-duration:3.4s}.call.num{top:30%}.call.num b{font-size:clamp(6rem,24vh,13rem)}.call.num.on{animation-duration:.9s}
   @keyframes call{0%{opacity:0;transform:translateX(-50%) scale(1.7) rotate(-6deg)}12%{opacity:1;transform:translateX(-50%) scale(.95) rotate(-3deg)}20%,78%{opacity:1;transform:translateX(-50%) scale(1) rotate(-3deg)}100%{opacity:0;transform:translateX(-50%) translateY(-18px) rotate(-3deg)}}
   #wrong{position:absolute;left:50%;top:44%;transform:translateX(-50%);background:#e3182f;padding:.3em 1em;border-radius:12px;font-size:1.7rem}
+  #news{position:absolute;left:max(24px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + clamp(4.4rem,11vh,7rem) + 34px);display:grid;gap:6px;justify-items:start}#news div{display:flex;align-items:center;gap:8px;background:rgba(42,23,69,.86);border-radius:12px;padding:2px 14px 2px 6px;font-size:1.05rem;animation:news 4.2s both}#news svg{width:34px;height:34px;display:block}@keyframes news{0%{opacity:0;transform:translateX(-40px)}7%,88%{opacity:1;transform:none}100%{opacity:0}}
+  #rows .ko{opacity:.62}
   #pauseBtn{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);pointer-events:auto;min-width:44px}
   .pads,.keys.touchkeys{display:none}
   @media (hover:none) and (pointer:coarse){.keys.touchkeys{display:grid}.keys.deskkeys{display:none}.pads{display:block;pointer-events:auto}.pads button{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));width:84px;height:84px;border-radius:26px;background:rgba(42,23,69,.55);font-weight:800;font-size:1.05rem;touch-action:none}.pads button.on{background:var(--pink)}
-    .pads [data-key=left]{left:18px}.pads [data-key=right]{left:114px;}.pads [data-key=drift]{right:114px;width:92px}.pads [data-key=boost]{right:14px;width:92px}.pads [data-key=down]{right:62px;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 96px);height:52px}.dash{bottom:auto;top:calc(clamp(120px,23vh,210px) + 18px)}.dash b{font-size:2rem}.meter{width:130px;height:16px}}
+    #stickZone{position:absolute;left:0;bottom:0;width:58%;height:78%;touch-action:none}#stick{position:absolute;left:92px;bottom:max(20px,env(safe-area-inset-bottom));width:124px;height:124px;margin:0 0 0 -62px;border-radius:50%;background:rgba(42,23,69,.42);box-shadow:inset 0 0 0 3px rgba(255,248,238,.5);pointer-events:none}#stick.on{margin:-62px 0 0 -62px;background:rgba(42,23,69,.6)}#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--cream);opacity:.9}#stick.on #knob{background:var(--pink);opacity:1}.pads [data-key=drift]{right:114px;width:92px}.pads [data-key=boost]{right:14px;width:92px}.pads [data-key=brake]{right:62px;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 96px);height:52px}.dash{bottom:auto;top:calc(clamp(120px,23vh,210px) + 18px)}.dash b{font-size:2rem}.meter{width:130px;height:16px}}
+
+  .turn{display:none;margin:0;width:100%;text-align:center;font-weight:700}@media (hover:none) and (pointer:coarse) and (orientation:portrait){.turn{display:block}}
 
   /* finish and pause */
   .sheet{display:grid;place-items:center;background:rgba(28,10,50,.55);overflow-y:auto}
@@ -91,14 +95,17 @@
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .keys{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:0;font-size:1.05rem;background:rgba(42,23,69,.86);border-radius:14px;padding:14px 18px}.keys dt{font-weight:800;color:var(--gold)}.keys dd{margin:0}
   @media (max-width:760px),(max-aspect-ratio:1/1){
-    #select{grid-template-columns:1fr;grid-template-rows:1fr auto auto;background:linear-gradient(0deg,rgba(28,10,50,.94) 46%,rgba(28,10,50,0) 66%)}.garage{grid-row:2;gap:8px}.opts{grid-row:3}
+    #select{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto auto;background:linear-gradient(0deg,rgba(28,10,50,.94) 46%,rgba(28,10,50,0) 66%)}.garage{grid-row:2;gap:8px;min-width:0}.opts{grid-row:3;min-width:0}
     #grid{display:flex;overflow-x:auto;padding:4px;scrollbar-width:none}#grid button{flex:0 0 58px;width:58px}.opts .cta{margin-left:0;width:100%}.seg button{padding:0 9px}
     .poster .mark{font-size:clamp(4rem,23vw,8rem)}.lap{font-size:1.05rem}
   }
   @media (max-height:640px) and (min-width:761px){.garage{gap:7px}#grid{grid-template-columns:repeat(8,minmax(0,1fr))}.garage h2{font-size:1.5rem}}
+  #hud.out .pads,#hud.out .dash{display:none}
+  @media (max-height:480px){.sheet{padding-top:10px;padding-bottom:10px}#over .card{width:min(760px,100%);gap:8px}#over .card h2{font-size:2.1rem;-webkit-text-stroke-width:6px}#rows{grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,auto);grid-auto-flow:column}#rows li{padding:0 12px 0 10px;grid-template-columns:1.2em 32px 1fr auto}#rows svg{width:32px;height:32px}#over .card p{font-size:.95rem}.card .cta{font-size:1.2rem}
+    #pause .card{gap:8px;width:min(640px,100%)}#pause .card h2{font-size:2rem;-webkit-text-stroke-width:6px}.keys{padding:8px 16px;gap:2px 16px;font-size:.98rem}}
   @media (prefers-reduced-motion:reduce){.call.on,.pop{animation-timing-function:steps(1)}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","studio":"./studio.js?v=20261226","plush":"./plush.js?v=20261226","./rally-track.js":"./rally-track.js?v=20261227a","./rally-physics.js":"./rally-physics.js?v=20261227a","./rally-world.js":"./rally-world.js?v=20261227a","./rally-karts.js":"./rally-karts.js?v=20261227a","./rally-fx.js":"./rally-fx.js?v=20261227a","./rally-sound.js":"./rally-sound.js?v=20261227a"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","studio":"./studio.js?v=20261226","plush":"./plush.js?v=20261226","./rally-track.js":"./rally-track.js?v=20261227c","./rally-physics.js":"./rally-physics.js?v=20261227c","./rally-world.js":"./rally-world.js?v=20261227c","./rally-karts.js":"./rally-karts.js?v=20261227c","./rally-fx.js":"./rally-fx.js?v=20261227c","./rally-sound.js":"./rally-sound.js?v=20261227c"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf"}}</script>
 </head>
 <body>
 <canvas id="view" aria-label="Squish Rally: a 3D kart race seen from above and behind"></canvas>
@@ -117,6 +124,7 @@
     <fieldset><legend>Weather</legend><div class="seg" id="skyPick"><button data-v="tour">All three</button><button data-v="sun">Sun</button><button data-v="storm">Storm</button><button data-v="snow">Snow</button></div></fieldset>
     <fieldset><legend>Rivals</legend><div class="seg" id="lvlPick"><button data-v="0">Easy</button><button data-v="1">Medium</button><button data-v="2">Hard</button></div></fieldset>
     <button class="cta" id="goBtn">Start race</button>
+    <p class="turn">Turn your phone sideways to see more of the track.</p>
   </div>
 </section>
 
@@ -125,16 +133,17 @@
   <div class="lap"><span>Lap <span id="lapN">1</span>/3</span><span id="time">0:00.00</span></div>
   <canvas id="map" width="300" height="300" aria-hidden="true"></canvas>
   <div class="call" id="call" aria-live="polite"></div>
+  <div id="news" aria-live="polite"></div>
   <div id="wrong" hidden>Wrong way!</div>
   <div class="dash"><b id="speed">0</b><small>km/h</small><div class="meter"><i id="meter"></i></div></div>
   <button class="quiet" id="pauseBtn" aria-label="Pause">II</button>
-  <div class="pads"><button data-key="left" aria-label="Steer left">Left</button><button data-key="right" aria-label="Steer right">Right</button><button data-key="down">Brake</button><button data-key="drift">Drift</button><button data-key="boost">Boost</button></div>
+  <div class="pads"><div id="stickZone"></div><div id="stick" aria-hidden="true"><i id="knob"></i></div><button data-key="brake">Brake</button><button data-key="drift">Drift</button><button data-key="boost">Boost</button></div>
 </div>
 
 <section class="layer sheet" id="pause" hidden><div class="card"><h2>Paused</h2>
-  <dl class="keys touchkeys"><dt>Left, Right</dt><dd>Steer. The kart drives itself forward</dd><dt>Drift</dt><dd>Hold it in a bend, let go for a turbo</dd><dt>Drift in the air</dt><dd>Trick</dd><dt>Boost</dt><dd>Spend boost</dd></dl>
-  <dl class="keys deskkeys"><dt>Arrows or WASD</dt><dd>Steer, go, brake</dd><dt>Space</dt><dd>Hop. Hold it in a bend to drift, let go for a turbo</dd><dt>Space in the air</dt><dd>Trick. Hold a direction for a different one</dd><dt>Shift</dt><dd>Spend boost</dd><dt>C</dt><dd>Change camera</dd><dt>R</dt><dd>Back to the road</dd></dl>
-  <div class="row"><button class="cta" id="resumeBtn">Resume</button><button class="quiet" id="restartBtn">Restart</button><button class="quiet" id="quitBtn">Change driver</button></div></div></section>
+  <dl class="keys touchkeys"><dt>Left thumb</dt><dd>Point the way you want to go. Let go and you slow down</dd><dt>Drift</dt><dd>Hold it in a bend, let go for a turbo</dd><dt>Drift in the air</dt><dd>Trick</dd><dt>Boost</dt><dd>Spend boost</dd><dt>Out of bounds</dt><dd>1 crash in 5 knocks you out</dd></dl>
+  <dl class="keys deskkeys"><dt>Arrows or WASD</dt><dd>Point the way you want to go. Let go and you slow down</dd><dt>Space</dt><dd>Hop. Hold it in a bend to drift, let go for a turbo</dd><dt>Space in the air</dt><dd>Trick</dd><dt>Shift</dt><dd>Spend boost</dd><dt>Z</dt><dd>Brake</dd><dt>C</dt><dd>Change camera</dd><dt>R</dt><dd>Back to the road</dd><dt>Out of bounds</dt><dd>1 crash in 5 knocks you out</dd></dl>
+  <div class="row"><button class="cta" id="resumeBtn">Resume</button><button class="quiet" id="camBtn">Camera: Course view</button><button class="quiet" id="restartBtn">Restart</button><button class="quiet" id="quitBtn">Change driver</button></div></div></section>
 
 <section class="layer sheet" id="over" hidden><div class="card"><h2 id="overT">Good race!</h2><ol id="rows"></ol><p id="overS"></p><div class="row"><button class="cta" id="againBtn">Race again</button><button class="quiet" id="changeBtn">Change driver</button><a class="quiet" style="text-decoration:none;display:inline-grid;place-items:center;color:inherit" href="/?from=rally">Which squish are you?</a></div></div></section>
 
@@ -153,6 +162,6 @@
 <script src="../data.js"></script>
 <script src="squish-art.js"></script>
 <!-- Search crawlers get the page text only (the engine is skipped for them so their renderers never time out). -->
-<script>if (!/bot|crawler|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent)) import("./rally.js?v=20261227a").catch(function (e) { console.error(e); document.getElementById("loadMsg").textContent = "The game could not load. Check your connection and refresh."; });</script>
+<script>if (!/bot|crawler|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent)) import("./rally.js?v=20261227c").catch(function (e) { console.error(e); document.getElementById("loadMsg").textContent = "The game could not load. Check your connection and refresh."; });</script>
 </body>
 </html>

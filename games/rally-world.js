@@ -8,16 +8,16 @@ const C3 = (r, g, b) => new THREE.Color(r, g, b), hex = (h) => new THREE.Color(h
 /* ================= values every material shares ================= */
 export const G = {
   uTime: { value: 0 }, uWet: { value: 0 }, uSnow: { value: 0 }, uRain: { value: 0 }, uFreeze: { value: 0 }, uCloud: { value: 0.5 }, uMist: { value: 0 }, uLamp: { value: 0 }, uWind: { value: new THREE.Vector2(1, 0.3) },
-  uNoise: { value: null }, uTrail: { value: null }, uHeight: { value: null }, uTex: { value: null }, uFocus: { value: new THREE.Vector4(0.5, 0.5, 30, 0) }, uRes: { value: new THREE.Vector2(1, 1) },
+  uNoise: { value: null }, uTrail: { value: null }, uHeight: { value: null }, uTex: { value: null }, uFocus: { value: new THREE.Vector4(0.5, 0.5, 30, 0) }, uFocusY: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
   uSunDir: { value: V3(0, 1, 0) }, uSunCol: { value: C3(1, 1, 1) }, uSunFog: { value: C3(1, 1, 1) }, uKart: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -99, 0, 0)) }, uHeadDir: { value: Array.from({ length: 8 }, () => V3(0, 0, 1)) }
 };
 
 /* ---- one patch for every solid material: cloud shadows, wet sheen, settling snow, low mist, and see-through trees ---- */
 const COMMON_F = `
-varying vec3 vWp; uniform float uTime, uWet, uSnow, uCloud, uMist; uniform sampler2D uNoise; uniform vec4 uFocus; uniform vec2 uRes, uWind; uniform vec3 uSunDir, uSunFog;
+varying vec3 vWp; uniform float uTime, uWet, uSnow, uCloud, uMist; uniform sampler2D uNoise; uniform vec4 uFocus; uniform float uFocusY; uniform vec2 uRes, uWind; uniform vec3 uSunDir, uSunFog;
 float cloudSh = 1.0;`;
 export function weatherize(m, o) {
-  o = o || {}; const was = m.onBeforeCompile, key = [o.snow || 0, o.wet || 0, o.cut ? 1 : 0, o.sway || 0, o.tag || ""].join("|"), oldKey = m.customProgramCacheKey ? m.customProgramCacheKey.call(m) : "";
+  o = o || {}; const was = m.onBeforeCompile, key = [o.snow || 0, o.wet || 0, o.cut ? 1 : 0, o.sway || 0, o.amb || 0, o.tag || ""].join("|"), oldKey = m.customProgramCacheKey ? m.customProgramCacheKey.call(m) : "";
   m.onBeforeCompile = (sh, r) => {
     if (was) was.call(m, sh, r); Object.assign(sh.uniforms, G);
     const std = sh.fragmentShader.includes("#include <roughnessmap_fragment>");
@@ -37,7 +37,7 @@ export function weatherize(m, o) {
         vWp = (modelMatrix * q).xyz; }`);
     let f = sh.fragmentShader.replace("#include <common>", "#include <common>\n" + COMMON_F);
     if (o.cut) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
-      { vec2 q = (gl_FragCoord.xy / uRes - uFocus.xy) * vec2(uRes.x / uRes.y, 1.0); float near = smoothstep(1.0, 4.0, uFocus.z - 1.0 / gl_FragCoord.w);
+      { vec2 q = (gl_FragCoord.xy / uRes - uFocus.xy) * vec2(uRes.x / uRes.y, 1.0); float near = smoothstep(1.0, 4.0, uFocus.z - 1.0 / gl_FragCoord.w) * smoothstep(0.4, 1.8, vWp.y - uFocusY);
         float a = near * (1.0 - smoothstep(0.13, 0.30, length(q))) * uFocus.w; if (a > fract(52.9829 * fract(dot(floor(gl_FragCoord.xy), vec2(0.0671, 0.00584)))) + 0.02) discard; }`);
     f = f.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
       cloudSh = 1.0 - uCloud * smoothstep(0.42, 0.66, texture2D(uNoise, vWp.xz * 0.0052 + uWind * uTime * 0.0042).x);` + (o.snow || o.wet ? `
@@ -45,6 +45,7 @@ export function weatherize(m, o) {
         ${o.wet ? `float wt = uWet * ${o.wet.toFixed(2)}; diffuseColor.rgb *= 1.0 - 0.34 * wt; ${std ? "roughnessFactor = mix(roughnessFactor, 0.22, wt * (0.45 + 0.4 * max(wn.y, 0.0)));" : ""}` : ""}
         ${o.snow ? `float sn = uSnow * ${o.snow.toFixed(2)} * smoothstep(0.28, 0.66, wn.y + (nz - 0.5) * 0.7); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.87, 0.97), sn); ${std ? "roughnessFactor = mix(roughnessFactor, 0.7, sn); metalnessFactor *= 1.0 - sn;" : ""}` : ""} }` : ""));
     f = f.replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin.replace(/getDirectionalLightInfo\([^;]*;/, "$& directLight.color *= cloudSh;"));
+    if (o.amb && !std) f = f.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * uSunFog * ${o.amb.toFixed(2)};`); // simple materials get no sky light, so give them some
     f = f.replace("#include <fog_fragment>", `
       #ifdef USE_FOG
       { float ff = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth); vec3 vd = normalize(vWp - cameraPosition);
@@ -102,7 +103,7 @@ const TERRAIN_MAIN = `
   float big = nL.x * 0.65 + nM.x * 0.35;
   vec3 cM = mix(vec3(0.045, 0.115, 0.018), vec3(0.235, 0.335, 0.055), clamp(tg.a * 0.75 + (big - 0.5) * 0.95 + 0.06, 0.0, 1.0)); cM = mix(cM, vec3(0.40, 0.33, 0.09) * (0.55 + tg.a * 0.8), smoothstep(0.55, 0.78, nL.y) * 0.6);
   vec3 cC = mix(vec3(0.37, 0.125, 0.045), vec3(0.66, 0.31, 0.125), clamp(ts.b * 0.6 + big * 0.55, 0.0, 1.0));
-  vec3 cF = mix(vec3(0.030, 0.050, 0.020), vec3(0.155, 0.125, 0.050), tl.a * 0.9); cF = mix(cF, vec3(0.045, 0.135, 0.050) * (0.6 + tg.a), smoothstep(0.42, 0.62, nM.z));
+  vec3 cF = mix(vec3(0.030, 0.050, 0.020), vec3(0.155, 0.125, 0.050), tl.a * 0.9); cF = mix(cF, vec3(0.075, 0.125, 0.036) * (0.55 + tg.a * 0.9), smoothstep(0.38, 0.74, nM.z) * 0.8);
   vec3 cA = mix(vec3(0.66, 0.75, 0.90), vec3(0.90, 0.94, 0.99), tn.b * 0.8 + 0.15);
   vec3 col = cM * b.x + cC * b.y + cF * b.z + cA * b.w; vec2 dn = (tg.xy - 0.5) * b.x * 1.5 + (ts.xy - 0.5) * b.y * 1.5 + (tl.xy - 0.5) * b.z * 1.6 + (tn.xy - 0.5) * b.w * 1.1; gRough = 0.93 - 0.2 * b.w; float hgt = tg.b * b.x + ts.b * b.y + tl.b * b.z + tn.b * b.w;
   /* the racing surface */
@@ -173,7 +174,7 @@ function waterMesh() {
       vec2 p = vWp.xz; float bed = texture2D(uHeight, (p + 220.0) / 440.0).r, dep = 3.0 - bed; if (dep < -0.02) discard; vec4 n1 = texture2D(uNoise, p * 0.055 + vec2(uTime * 0.012, uTime * 0.008)), n2 = texture2D(uNoise, p * 0.13 - vec2(uTime * 0.021, -uTime * 0.010)), n3 = texture2D(uNoise, p * 0.6 + uTime * 0.03); float str = 0.5 + length(uWind) * 0.28;
       vec2 nn = ((n1.xy - 0.5) * 0.30 + (n2.zw - 0.5) * 0.28 + (n3.xy - 0.5) * 0.12) * str; if (uRain > 0.01) nn += (rg(p * 1.3, uTime * 0.9) + rg(p * 2.1 + 3.7, uTime * 1.2)) * uRain * 0.35;
       vec3 wc = mix(vec3(0.075, 0.235, 0.215), vec3(0.008, 0.055, 0.085), smoothstep(0.1, 2.6, dep)); float al = mix(0.42, 0.95, smoothstep(0.05, 1.4, dep));
-      float fw = sin(dep * 13.0 - uTime * 1.9 + n1.z * 8.0) * 0.5 + 0.5, foam = smoothstep(0.42, 0.0, dep) * (0.35 + 0.65 * smoothstep(0.45, 0.8, fw)) * smoothstep(0.35, 0.6, n2.x + 0.12); wc = mix(wc, vec3(0.75, 0.82, 0.84), foam * 0.8); al = max(al, foam * 0.9); gR = 0.06 + foam * 0.5;
+      float fw = sin(dep * 13.0 - uTime * 1.9 + n1.z * 8.0) * 0.5 + 0.5, foam = smoothstep(0.17, 0.0, dep) * (0.25 + 0.75 * smoothstep(0.45, 0.8, fw)) * smoothstep(0.38, 0.62, n2.x + 0.08); wc = mix(wc, vec3(0.75, 0.82, 0.84), foam * 0.8); al = max(al, foam * 0.85) * smoothstep(-0.02, 0.07, dep); gR = 0.06 + foam * 0.5;
       /* ice: grows in from the shore, with cracks, snow drifts and skate marks */
       vec4 i1 = texture2D(uNoise, p * 0.021), i2 = texture2D(uNoise, p * 0.09), i3 = texture2D(uNoise, p * 0.4); float ice = smoothstep(0.0, 0.12, uFreeze * 1.25 - smoothstep(0.0, 4.0, dep) * 0.72 - i1.x * 0.32 + 0.0) * step(0.001, uFreeze);
       if (ice > 0.0) { float c1 = 1.0 - smoothstep(0.0, 0.012, abs(i1.y - 0.5 + (i2.x - 0.5) * 0.10)), c2 = 1.0 - smoothstep(0.0, 0.020, abs(i2.z - 0.5 + (i3.x - 0.5) * 0.14)); float drift = smoothstep(0.50, 0.66, i1.z * 0.6 + i2.w * 0.4 + 0.06), sk = texture2D(uTrail, (p + 220.0) / 440.0).r;
@@ -200,14 +201,14 @@ function grassField(T) {
       transformed.xz += push * bend; transformed.y *= 1.0 / (1.0 + dot(push, push) * 0.9 * tip); transformed.y *= 1.0 - 0.75 * crush; transformed += at;`);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vTip; varying vec4 vI;").replace("#include <map_fragment>", `
       vec3 a = mix(vec3(0.035, 0.10, 0.014), vec3(0.30, 0.44, 0.07), vTip), d = mix(vec3(0.13, 0.12, 0.03), vec3(0.62, 0.50, 0.15), vTip), f = mix(vec3(0.02, 0.055, 0.025), vec3(0.12, 0.29, 0.10), vTip); vec3 c = mix(a, d, vI.y); c = mix(c, f, vI.z); c *= 0.75 + 0.5 * vI.w; diffuseColor.rgb = mix(c, vec3(0.84, 0.90, 0.98), uSnow * smoothstep(0.35, 0.9, vTip) * 0.85);`)
-      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * vTip * 0.10;").replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;");
+      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * uSunFog * (0.25 + 0.45 * vTip);").replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;");
   };
   weatherize(mat, { tag: "grass" });
   const patches = [], n = { x: 0, y: 1, z: 0 }, PS = 20, cnt = LITE ? 170 : 620;
   for (let cz = 0; cz < 22; cz++) for (let cx = 0; cx < 22; cx++) {
     const A = [], B = [], x0 = -HALF + cx * PS, z0 = -HALF + cz * PS;
-    for (let k = 0; k < cnt; k++) { const x = x0 + rnd() * PS, z = z0 + rnd() * PS, o = T.cellAt(x, z), e = T.edge[o]; if (e < 0.35 || T.cutE[o] < 0.5 || T.H[o] < WATER + 0.55) continue; const q = o * 4, m = T.bio[q] / 255, f = T.bio[q + 2] / 255, a = T.bio[q + 3] / 255; const clump = noise(x * 0.09, z * 0.09), p = m * (0.75 + clump * 0.9) + f * (0.2 + clump * 0.9) + a * 0.02 + T.bio[q + 1] / 255 * 0.05; if (rnd() > p) continue; T.normal(x, z, n, 0.8); if (n.y < 0.83) continue;
-      A.push(x, T.height(x, z), z, (0.65 + rnd() * 0.6) * (1 + clump * 0.35)); B.push(rnd() * 6.283, clamp(smooth(0.05, 0.4, noise(x * 0.021 + 9, z * 0.021)) + T.bio[q + 1] / 255, 0, 1) * 0.85, f, rnd()); }
+    for (let k = 0; k < cnt; k++) { const x = x0 + rnd() * PS, z = z0 + rnd() * PS, o = T.cellAt(x, z), e = T.edge[o]; if (e < 0.35 || T.cutE[o] < 0.5 || T.H[o] < WATER + 0.55) continue; const q = o * 4, m = T.bio[q] / 255, f = T.bio[q + 2] / 255, a = T.bio[q + 3] / 255; const clump = noise(x * 0.09, z * 0.09), p = m * (0.75 + clump * 0.9) + f * (0.2 + clump * 0.9) + a * 0.008 + T.bio[q + 1] / 255 * 0.05; if (rnd() > p) continue; T.normal(x, z, n, 0.8); if (n.y < 0.83) continue;
+      A.push(x, T.height(x, z), z, (0.65 + rnd() * 0.6) * (1 + clump * 0.35)); B.push(rnd() * 6.283, clamp(smooth(0.05, 0.4, noise(x * 0.021 + 9, z * 0.021)) + T.bio[q + 1] / 255 + a, 0, 1) * 0.85, f, rnd()); }
     if (!A.length) continue; const g = new THREE.InstancedBufferGeometry(); g.setIndex(ix); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("tip", new THREE.Float32BufferAttribute(tip, 1)); g.setAttribute("iA", new THREE.InstancedBufferAttribute(new Float32Array(A), 4)); g.setAttribute("iB", new THREE.InstancedBufferAttribute(new Float32Array(B), 4)); g.instanceCount = A.length / 4; const my = A.filter((_, i) => i % 4 === 1), lo = Math.min(...my), hi = Math.max(...my); g.boundingSphere = new THREE.Sphere(V3(x0 + 10, (lo + hi) / 2, z0 + 10), 15 + (hi - lo) / 2);
     const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; group.add(mesh); patches.push({ mesh, x: x0 + 10, z: z0 + 10, n: A.length / 4 });
   }
@@ -263,7 +264,7 @@ function scenery(T) {
 function props(T) {
   const group = new THREE.Group(), B = new SetBuilder(), r = T.road, moving = []; B.e.order = "YXZ"; const P = (s, lat, up) => { const i = ((Math.round(s / r.ds) % r.n) + r.n) % r.n, x = r.x[i] - r.tz[i] * lat, z = r.z[i] + r.tx[i] * lat; return { x, z, y: T.height(x, z) + (up || 0), yaw: Math.atan2(r.tx[i], r.tz[i]), i }; };
   const planks = (at, len, hw, hgt) => { // boards laid over a carved ramp, on a timber frame
-    const st = 0.46; for (let d = 0.2; d < len; d += st) { const a = at(d), b = at(d + st), pitch = Math.atan2(b.y - a.y, st), tone = ["#c98f55", "#b87f48", "#d8a166", "#a8713e"][Math.floor(d / st * 7) % 4]; B.add(new THREE.BoxGeometry(hw * 2, 0.1, st * 0.92), tone, (a.x + b.x) / 2, (a.y + b.y) / 2 + 0.05, (a.z + b.z) / 2, { ry: a.yaw, rx: -pitch, lo: 0.8, hi: 1.05 }); if (d > 1.2 && Math.floor(d / st) % 5 < 2) [-1, 1].forEach((k) => { const c = at(d + 0.1), ox = Math.cos(a.yaw) * hw * 0.42 * k, oz = -Math.sin(a.yaw) * hw * 0.42 * k; B.add(new THREE.BoxGeometry(hw * 0.86, 0.02, 0.3), "#ff4f8b", c.x + ox, c.y + 0.115, c.z + oz, { ry: a.yaw + 0.5 * k, rx: -pitch, lo: 1, hi: 1 }); }); }
+    const st = 0.46; for (let d = 0.2; d < len; d += st) { const a = at(d), b = at(d + st), pitch = Math.atan2(b.y - a.y, st), tone = ["#c98f55", "#b87f48", "#d8a166", "#a8713e"][Math.floor(d / st * 7) % 4]; B.add(new THREE.BoxGeometry(hw * 2, 0.1, st * 0.92), tone, (a.x + b.x) / 2, (a.y + b.y) / 2 + 0.05, (a.z + b.z) / 2, { ry: a.yaw, rx: -pitch, lo: 0.8, hi: 1.05 }); if (d > 1.2 && Math.floor(d / st) % 6 === 3) [-1, 1].forEach((k) => { const ox = Math.cos(a.yaw) * hw * 0.27 * k, oz = -Math.sin(a.yaw) * hw * 0.27 * k; B.add(new THREE.BoxGeometry(hw * 0.68, 0.03, 0.42).rotateY(0.55 * k), "#ff4f8b", (a.x + b.x) / 2 + ox, (a.y + b.y) / 2 + 0.125, (a.z + b.z) / 2 + oz, { ry: a.yaw, rx: -pitch, lo: 1, hi: 1 }); }); }
     const e = at(len - 0.15); for (let k = -4; k <= 4; k++) { const ox = Math.cos(e.yaw) * hw * 0.24 * k, oz = -Math.sin(e.yaw) * hw * 0.24 * k, fx = Math.sin(e.yaw), fz = Math.cos(e.yaw); B.add(new THREE.CylinderGeometry(0.11, 0.12, hgt + 1.4, 7), "#8a5c34", e.x + ox + fx * 0.28, e.y - (hgt + 1.4) / 2, e.z + oz + fz * 0.28, {}); } B.add(new THREE.BoxGeometry(hw * 2.05, 0.26, 0.24), "#ffd166", e.x + Math.sin(e.yaw) * 0.25, e.y - 0.02, e.z + Math.cos(e.yaw) * 0.25, { ry: e.yaw, lo: 0.9 }); };
   T.jumps.forEach((j) => { if (j.wood) planks((d) => P(j.s + d, 0), j.up, r.w[P(j.s, 0).i] * 0.94, j.h); });
   { const q = T.canyon, c = q.c, at = (d) => { const i = clamp(Math.round((q.lip - q.jump.up + d) / c.ds), 0, c.n - 1); return { x: c.x[i], z: c.z[i], y: T.height(c.x[i], c.z[i]), yaw: Math.atan2(c.tx[i], c.tz[i]) }; }; planks(at, q.jump.up, q.hw * 0.95, q.jump.h); }
@@ -311,8 +312,8 @@ void main(){ vec3 d = normalize(vP); float y = max(d.y, 0.0); vec3 c = mix(low, 
 /* ================= the weather, from golden hour through a storm to a snowy dusk ================= */
 const SKIES = {
   sun: { az: 2.30, el: 0.60, sun: [3.9, 2.85, 1.75], amb: 0.62, top: [0.10, 0.27, 0.62], mid: [0.42, 0.58, 0.80], low: [1.02, 0.72, 0.46], cloudC: [1.05, 0.92, 0.84], cover: 0.42, stars: 0, disc: 30, fog: [0.80, 0.62, 0.44], fogD: 0.0030, mist: 0.10, cloud: 0.42, wet: 0, snow: 0, rain: 0, flakes: 0, wind: 0.75, lamp: 0.0, exp: 1.0, sat: 1.12, tint: [1.02, 1.0, 0.97] },
-  storm: { az: 2.75, el: 0.86, sun: [0.82, 0.92, 1.12], amb: 1.0, top: [0.075, 0.095, 0.135], mid: [0.17, 0.205, 0.26], low: [0.33, 0.37, 0.41], cloudC: [0.20, 0.23, 0.29], cover: 1, stars: 0, disc: 0, fog: [0.24, 0.285, 0.335], fogD: 0.0072, mist: 0.36, cloud: 0.55, wet: 1, snow: 0, rain: 1, flakes: 0, wind: 2.1, lamp: 0.75, exp: 1.12, sat: 1.06, tint: [0.97, 1.0, 1.04] },
-  snow: { az: 1.55, el: 0.42, sun: [1.45, 1.12, 1.55], amb: 0.78, top: [0.030, 0.050, 0.155], mid: [0.150, 0.170, 0.390], low: [0.72, 0.40, 0.50], cloudC: [0.40, 0.33, 0.48], cover: 0.55, stars: 0.9, disc: 6, fog: [0.30, 0.295, 0.46], fogD: 0.0048, mist: 0.26, cloud: 0.25, wet: 0.12, snow: 1, rain: 0, flakes: 1, wind: 1.05, lamp: 1, exp: 1.12, sat: 1.10, tint: [1.0, 0.985, 1.05] }
+  storm: { az: 2.75, el: 0.86, sun: [0.46, 0.54, 0.70], amb: 0.85, top: [0.075, 0.095, 0.135], mid: [0.17, 0.205, 0.26], low: [0.33, 0.37, 0.41], cloudC: [0.20, 0.23, 0.29], cover: 1, stars: 0, disc: 0, fog: [0.24, 0.285, 0.335], fogD: 0.0072, mist: 0.36, cloud: 0.55, wet: 1, snow: 0, rain: 1, flakes: 0, wind: 2.1, lamp: 1.0, exp: 1.06, sat: 1.06, tint: [0.97, 1.0, 1.04] },
+  snow: { az: 1.55, el: 0.42, sun: [1.45, 1.12, 1.55], amb: 0.78, top: [0.030, 0.050, 0.155], mid: [0.150, 0.170, 0.390], low: [0.72, 0.40, 0.50], cloudC: [0.40, 0.33, 0.48], cover: 0.55, stars: 0.9, disc: 6, fog: [0.30, 0.295, 0.46], fogD: 0.0048, mist: 0.26, cloud: 0.25, wet: 0.12, snow: 1, rain: 0, flakes: 1, wind: 1.05, lamp: 1, exp: 1.0, sat: 1.10, tint: [1.0, 0.985, 1.05] }
 };
 export function mixSky(a, b, t) { const o = {}; for (const k in a) o[k] = Array.isArray(a[k]) ? a[k].map((v, i) => lerp(v, b[k][i], t)) : lerp(a[k], b[k], t); return o; }
 export { SKIES };
@@ -346,7 +347,7 @@ export class World {
     G.uCloud.value = w.cloud; G.uMist.value = w.mist; G.uRain.value = w.rain; G.uLamp.value = w.lamp; if (this.envT > (LITE ? 1.6 : 0.7) || force) { this.envT = 0; const disc = u.disc.value; u.disc.value = Math.min(disc, 4); const tone = this.r.toneMapping, ac = this.r.autoClear; this.r.toneMapping = THREE.NoToneMapping; this.r.autoClear = true; const rt = this.pm.fromScene(this.envScene, 0.02, 1, 100); this.r.toneMapping = tone; this.r.autoClear = ac; u.disc.value = disc; if (this.envRT) this.envRT.dispose(); this.envRT = rt; this.scene.environment = rt.texture; }
   }
   strike(x, z) { this.flashK = 1; this.bolt.position.set(x, this.T.height(x, z) + 14, z); }
-  update(dt, t, focus, ahead, cam, wide) {
+  update(dt, t, focus, ahead, cam, wide, course) { // course: the high fixed view, which needs its detail and shadows around the action, not the camera
     G.uTime.value = t; const w = this.now;
     if (this.tw < 1) { this.tw = Math.min(1, this.tw + dt / this.dur); this.now = mixSky(this.from, this.to, smooth(0, 1, this.tw)); this.envT += dt; this.apply(false); if (this.tw >= 1) this.apply(true); }
     /* ground follows the sky slowly: it soaks, dries, whitens and freezes */
@@ -354,8 +355,8 @@ export class World {
     const g = 1 + 0.35 * Math.sin(t * 0.23) + 0.2 * Math.sin(t * 0.61); G.uWind.value.set(w.wind * g * 0.92, w.wind * g * 0.42);
     this.flashK = Math.max(0, this.flashK - dt * 2.6); const fl = this.flashK > 0 ? this.flashK * (0.6 + 0.4 * Math.sin(t * 90)) : 0; this.bolt.intensity = fl * 900; this.hemi.intensity = w.amb * 0.75 + fl * 2.4;
     /* shadows follow the action, snapped to whole texels so they do not shimmer */
-    const s = this.sun, d = G.uSunDir.value, E = wide || this.ext; if (s.shadow.camera.right !== E) { const c = s.shadow.camera; c.left = c.bottom = -E; c.right = c.top = E; c.updateProjectionMatrix(); } const tx = 2 * E / s.shadow.mapSize.x, right = V3(0, 1, 0).cross(d).normalize(), up = d.clone().cross(right), a = Math.round(focus.dot(right) / tx) * tx, b = Math.round(focus.dot(up) / tx) * tx, c = focus.dot(d), p = right.multiplyScalar(a).add(up.multiplyScalar(b)).add(d.clone().multiplyScalar(c)); s.target.position.copy(p); s.position.copy(p).addScaledVector(d, 130);
-    this.sky.position.copy(cam); this.terrain.update(cam); this.grass.update(focus, wide ? 150 : 0); this.things.update(focus, ahead, dt, wide ? 260 : 0); this.props.update(t, dt, w.wind * g, w.lamp, G.uSunCol.value);
+    const s = this.sun, d = G.uSunDir.value, E = wide || (course ? (LITE ? 50 : 58) : this.ext); if (s.shadow.camera.right !== E) { const c = s.shadow.camera; c.left = c.bottom = -E; c.right = c.top = E; c.updateProjectionMatrix(); } const tx = 2 * E / s.shadow.mapSize.x, right = V3(0, 1, 0).cross(d).normalize(), up = d.clone().cross(right), a = Math.round(focus.dot(right) / tx) * tx, b = Math.round(focus.dot(up) / tx) * tx, c = focus.dot(d), p = right.multiplyScalar(a).add(up.multiplyScalar(b)).add(d.clone().multiplyScalar(c)); s.target.position.copy(p); s.position.copy(p).addScaledVector(d, 130);
+    this.sky.position.copy(cam); this.terrain.update(course ? focus : cam); this.scene.fog.density = w.fogD * (course ? clamp(22 / cam.distanceTo(focus), 0.08, 1) : 1); G.uMist.value = w.mist * (course ? 0.45 : 1); this.grass.update(focus, wide ? 150 : 0); this.things.update(focus, ahead, dt, wide ? 260 : 0); this.props.update(t, dt, w.wind * g, w.lamp, G.uSunCol.value);
     /* draw this frame's ruts, and let old ones fill in */
     const r = this.r, was = r.getRenderTarget(); if (this.tn) { this.tm.geometry.setDrawRange(0, this.tn * 6); this.tp.needsUpdate = this.ta.needsUpdate = true; r.setRenderTarget(this.trail); r.render(this.ts, this.tc); this.tn = 0; r.setRenderTarget(was); } this.fadeT += dt; if (this.fadeT > (w.flakes > 0.5 ? 2.2 : 5)) { this.fadeT = 0; r.setRenderTarget(this.trail); r.render(this.fs, this.tc); r.setRenderTarget(was); }
   }
