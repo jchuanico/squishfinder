@@ -104,12 +104,13 @@
     .poster .mark{font-size:clamp(4rem,23vw,8rem)}.lap{font-size:1.05rem}
   }
   @media (max-height:640px) and (min-width:761px){.garage{gap:7px}#grid{grid-template-columns:repeat(8,minmax(0,1fr))}.garage h2{font-size:1.5rem}}
+  [data-lv="0"] .pads [data-key=drift],[data-lv="0"] .pads [data-key=brake],[data-lv="1"] .pads [data-key=brake]{display:none}[data-lv="0"] .pads [data-key=boost]{width:124px;height:124px;border-radius:50%;right:20px;font-size:1.35rem}
   #hud.out .pads,#hud.out .dash{display:none}
   @media (max-height:480px){.sheet{padding-top:10px;padding-bottom:10px}#over .card{width:min(760px,100%);gap:8px}#over .card h2{font-size:2.1rem;-webkit-text-stroke-width:6px}#rows{grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,auto);grid-auto-flow:column}#rows li{padding:0 12px 0 10px;grid-template-columns:1.2em 32px 1fr auto}#rows svg{width:32px;height:32px}#over .card p{font-size:.95rem}.card .cta{font-size:1.2rem}
     #pause .card{gap:8px;width:min(640px,100%)}#pause .card h2{font-size:2rem;-webkit-text-stroke-width:6px}.keys{padding:8px 16px;gap:2px 16px;font-size:.98rem}}
   @media (prefers-reduced-motion:reduce){.call.on,.pop{animation-timing-function:steps(1)}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","studio":"./studio.js?v=20261226","plush":"./plush.js?v=20261226","./rally-track.js":"./rally-track.js?v=20261227c","./rally-physics.js":"./rally-physics.js?v=20261227c","./rally-world.js":"./rally-world.js?v=20261227c","./rally-karts.js":"./rally-karts.js?v=20261227c","./rally-fx.js":"./rally-fx.js?v=20261227c","./rally-sound.js":"./rally-sound.js?v=20261227c"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","studio":"./studio.js?v=20261226","plush":"./plush.js?v=20261226","./rally-track.js":"./rally-track.js?v=20261227d","./rally-physics.js":"./rally-physics.js?v=20261227d","./rally-world.js":"./rally-world.js?v=20261227d","./rally-karts.js":"./rally-karts.js?v=20261227d","./rally-fx.js":"./rally-fx.js?v=20261227d","./rally-sound.js":"./rally-sound.js?v=20261227d"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf"}}</script>
 </head>
 <body>
 <canvas id="view" aria-label="Squish Rally: a 3D kart race seen from above and behind"></canvas>
@@ -145,8 +146,8 @@
 </div>
 
 <section class="layer sheet" id="pause" hidden><div class="card"><h2>Paused</h2>
-  <dl class="keys touchkeys"><dt>Left thumb</dt><dd>Point the way you want to go. Let go and you slow down</dd><dt>Drift</dt><dd>Hold it in a bend, let go for a turbo</dd><dt>Drift in the air</dt><dd>Trick</dd><dt>Boost</dt><dd>Spend boost</dd><dt>Out of bounds</dt><dd>1 crash in 5 knocks you out</dd></dl>
-  <dl class="keys deskkeys"><dt>Arrows or WASD</dt><dd>Point the way you want to go. Let go and you slow down</dd><dt>Space</dt><dd>Hop. Hold it in a bend to drift, let go for a turbo</dd><dt>Space in the air</dt><dd>Trick</dd><dt>Shift</dt><dd>Spend boost</dd><dt>Z</dt><dd>Brake</dd><dt>C</dt><dd>Change camera</dd><dt>R</dt><dd>Back to the road</dd><dt>Out of bounds</dt><dd>1 crash in 5 knocks you out</dd></dl>
+  <dl class="keys touchkeys"><dt>Left thumb</dt><dd>Hold it down to go. Slide the way you want to move</dd><dt>Easy, Medium</dt><dd>The kart follows the road for you. On Easy, Boost does tricks in the air</dd><dt>Drift</dt><dd>Hold it in a bend, let go for a turbo</dd><dt>Drift in the air</dt><dd>Trick</dd><dt>Boost</dt><dd>Spend boost</dd><dt>Blue arrows</dt><dd>A shortcut. Point down it to take it</dd><dt>Out of bounds</dt><dd>1 crash in 5 knocks you out</dd></dl>
+  <dl class="keys deskkeys"><dt>Arrows or WASD</dt><dd>Hold one to go. Point the way you want to move</dd><dt>Easy, Medium</dt><dd>The kart follows the road for you. On Easy, Shift does tricks in the air</dd><dt>Space</dt><dd>Hop. Hold it in a bend to drift, let go for a turbo</dd><dt>Space in the air</dt><dd>Trick</dd><dt>Shift</dt><dd>Spend boost</dd><dt>Z</dt><dd>Brake</dd><dt>C</dt><dd>Change camera</dd><dt>R</dt><dd>Back to the road</dd><dt>Blue arrows</dt><dd>A shortcut. Point down it to take it</dd><dt>Out of bounds</dt><dd>1 crash in 5 knocks you out</dd></dl>
   <div class="row"><button class="cta" id="resumeBtn">Resume</button><button class="quiet" id="camBtn">Camera: Course view</button><button class="quiet" id="restartBtn">Restart</button><button class="quiet" id="quitBtn">Change driver</button></div></div></section>
 
 <section class="layer sheet" id="over" hidden><div class="card"><h2 id="overT">Good race!</h2><ol id="rows"></ol><p id="overS"></p><div class="row"><button class="cta" id="againBtn">Race again</button><button class="quiet" id="changeBtn">Change driver</button><a class="quiet" style="text-decoration:none;display:inline-grid;place-items:center;color:inherit" href="/?from=rally">Which squish are you?</a></div></div></section>
@@ -166,6 +167,6 @@
 <script src="../data.js"></script>
 <script src="squish-art.js"></script>
 <!-- Search crawlers get the page text only (the engine is skipped for them so their renderers never time out). -->
-<script>if (!/bot|crawler|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent)) import("./rally.js?v=20261227c").catch(function (e) { console.error(e); document.getElementById("loadMsg").textContent = "The game could not load. Check your connection and refresh."; });</script>
+<script>if (!/bot|crawler|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent)) import("./rally.js?v=20261227d").catch(function (e) { console.error(e); document.getElementById("loadMsg").textContent = "The game could not load. Check your connection and refresh."; });</script>
 </body>
 </html>

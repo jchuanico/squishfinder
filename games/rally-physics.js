@@ -211,7 +211,7 @@ export class Race {
     const i = (k.loc.i + Math.round(m / r.ds)) % r.n; lat = lat || 0; return { x: r.x[i] - r.tz[i] * lat, z: r.z[i] + r.tx[i] * lat };
   }
   turnings(k, m) { // points m metres ahead down any shortcut that opens right here
-    const T = this.T, L = T.len, out = []; if (k.loc.cut >= 0) return out; for (const q of T.cuts) { if (q.ice && !this.env.frozen) continue; let a = q.s0 - k.loc.s; if (a < -L / 2) a += L; if (a > 16 || a < -14) continue; const c = q.c, j = clamp(Math.round((m - a) / c.ds), 0, c.n - 1); out.push({ x: c.x[j], z: c.z[j] }); } return out;
+    const T = this.T, L = T.len, out = []; if (k.loc.cut >= 0) return out; for (const q of T.cuts) { if (q.ice && !this.env.frozen) continue; let a = q.s0 - k.loc.s; if (a < -L / 2) a += L; if (a > 16 || a < (q.id === "canyon" ? -27 : -14)) continue; /* the canyon path leaves the road very gradually */ const c = q.c, j = clamp(Math.round((m - a) / c.ds), 0, c.n - 1); out.push({ x: c.x[j], z: c.z[j] }); } return out;
   }
   think(k, i) {
     const T = this.T, r = T.road, L = T.len, A = this.ai[i], c = k.in, me = this.karts[this.o.player], sp = Math.hypot(k.v.x, k.v.z); c.reset = false;
@@ -234,7 +234,7 @@ export class Race {
     const straight = Math.abs(e) < 0.16 && bend < 2; c.boost = (straight && k.meter > (k.turbo > 0 ? 4 : 62)) || (!!cut && cut.id === "canyon" && k.loc.cut < 0 + 1 && k.meter > 0 && k.air === 0 && sp < 33); if (c.boost && cut && cut.jump === undefined && cut.ice) c.boost = straight;
     c.trick = k.air > 0.16 && k.airLeft > 0.55 && Math.sin(this.t * 3 + A.seed * 5) > 0.1 ? 1 + Math.floor((A.seed * 3 + this.t) % 4) : 0;
     /* keep it close: a gentle pull towards the player's position in the race */
-    const gap = me && me !== k && !me.out && !this.auto ? k.prog - me.prog : 0, lv = [0.9, 0.965, 1.02][this.o.level]; k.pace = clamp(lv - gap * 0.0011, lv - 0.1, lv + 0.055) * (0.985 + 0.03 * Math.sin(A.seed * 7));
+    const gap = me && me !== k && !me.out && !this.auto ? k.prog - me.prog : 0, lv = [0.85, 0.94, 1.02][this.o.level]; k.pace = clamp(lv - gap * 0.0011, lv - 0.1, lv + 0.055) * (0.985 + 0.03 * Math.sin(A.seed * 7));
     if (k.done) { k.pace = 0.6; c.boost = false; }
   }
 }
