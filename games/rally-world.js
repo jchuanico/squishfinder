@@ -162,6 +162,15 @@ function terrainMesh(T) {
   return { group, chunks, mat, update(cam) { for (const c of chunks) { const d = Math.hypot(c.x - cam.x, c.z - cam.z), l = d < (LITE ? 34 : 62) ? 0 : d < (LITE ? 80 : 125) ? 1 : 2; if (l !== c.l) { c.l = l; c.m.geometry = c.geo[l]; } c.m.castShadow = d < 90; } } };
 }
 
+/* striped edges, so the road is easy to see in sand, mud and snow. Gaps where a shortcut leaves or joins. */
+function kerbs(T) {
+  const r = T.road, pos = [], col = [], ix = [], A = new THREE.Color("#ff3d86"), B = new THREE.Color("#fff6ea"), every = Math.max(1, Math.round(1.1 / r.ds)), ice = T.cuts.filter((q) => q.ice), open = (x, z) => T.cutE[T.cellAt(x, z)] < 0.9 || T.height(x, z) < WATER + 0.05 || ice.some((q) => [0, q.c.n - 1].some((e) => Math.hypot(q.c.x[e] - x, q.c.z[e] - z) < 13));
+  for (const sd of [-1, 1]) { let last = null; for (let a = 0; a <= r.n; a += every) { const i = a % r.n, row = [-0.15, 0.32, 0.8].map((o) => { const l = (r.w[i] + o) * sd, x = r.x[i] - r.tz[i] * l, z = r.z[i] + r.tx[i] * l; return [x, T.height(x, z) + (o === 0.32 ? 0.2 : 0.07), z]; }), ok = !open(row[1][0], row[1][2]);
+    if (ok && last && Math.abs(row[1][1] - last[1][1]) < 1) { const c = Math.floor(a / every / 2) % 2 ? A : B, v = pos.length / 3; for (const R of [last, row]) for (const p of R) { pos.push(...p); col.push(c.r, c.g, c.b); } for (const o of [0, 1]) { const q = [v + o, v + o + 1, v + o + 3, v + o + 4]; if (sd > 0) ix.push(q[0], q[2], q[1], q[1], q[2], q[3]); else ix.push(q[0], q[1], q[2], q[1], q[3], q[2]); } } last = ok ? row : null; } }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, weatherize(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, envMapIntensity: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), { wet: 0.5, tag: "kerb" })); m.receiveShadow = true; m.frustumCulled = false; m.name = "kerbs"; return m;
+}
+
 /* ================= water that can freeze ================= */
 function waterMesh() {
   const mat = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.08, metalness: 0, transparent: true, envMapIntensity: 1.5 });
@@ -332,7 +341,7 @@ export class World {
     this.envScene = new THREE.Scene(); const es = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 20), this.sky.material); this.envScene.add(es); this.pm = new THREE.PMREMGenerator(renderer); this.envT = 9;
     const s = this.sun = new THREE.DirectionalLight("#ffffff", 1); s.castShadow = true; const ms = LITE ? 1024 : 2048; s.shadow.mapSize.set(ms, ms); const c = s.shadow.camera; c.near = 10; c.far = 260; const E = this.ext = LITE ? 36 : 46; c.left = c.bottom = -E; c.right = c.top = E; s.shadow.normalBias = 0.05; s.shadow.bias = -0.0005; s.shadow.radius = 2.2; scene.add(s, s.target); this.hemi = new THREE.HemisphereLight("#ffffff", "#443322", 0.4); scene.add(this.hemi); this.bolt = new THREE.PointLight("#cfe0ff", 0, 160, 1.2); scene.add(this.bolt);
     scene.fog = new THREE.FogExp2("#ffffff", 0.004);
-    this.terrain = terrainMesh(T); this.water = waterMesh(); this.grass = grassField(T); this.things = scenery(T); this.props = props(T); scene.add(this.terrain.group, this.water, this.grass.group, this.things.group, this.props.group);
+    this.terrain = terrainMesh(T); this.water = waterMesh(); this.grass = grassField(T); this.things = scenery(T); this.props = props(T); scene.add(kerbs(T), this.terrain.group, this.water, this.grass.group, this.things.group, this.props.group);
     this.now = mixSky(SKIES.sun, SKIES.sun, 0); this.from = this.now; this.to = this.now; this.tw = 1; this.dur = 1; this.flashK = 0; this.freeze = 0; this.set("sun", 0); this.apply(true);
   }
   clearTrail() { const r = this.r, was = r.getRenderTarget(), c = new THREE.Color(); r.getClearColor(c); const a = r.getClearAlpha(); r.setClearColor(0, 0); r.setRenderTarget(this.trail); r.clear(true, false, false); r.setRenderTarget(was); r.setClearColor(c, a); }

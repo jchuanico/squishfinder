@@ -231,6 +231,9 @@ export function buildTrack() {
     if (!free(x, z, kind === "oak" ? 5.2 : 3.4) || crowd(x, z, rocky ? 1.5 : 2.1)) continue; put(kind, x, z, r, tall, size);
   }
 
+  // the lake shortcut has no bed of its own in the grid, so clear anything that grew across its two ends
+  cuts.filter((q) => q.ice).forEach((q) => { for (let i = things.length - 1; i >= 0; i--) { const t = things[i]; let d = 1e9; for (let j = 0; j < q.c.n; j++) d = Math.min(d, Math.hypot(q.c.x[j] - t.x, q.c.z[j] - t.z)); if (d < 6.2 + t.r) { things.splice(i, 1); hash.forEach((h) => { const k = h.indexOf(t); if (k >= 0) h.splice(k, 1); }); } } });
+
   /* ---- hearts to collect: refill the boost ---- */
   const hearts = []; const heart = (x, z, up) => hearts.push({ x, z, y: height(x, z) + up, off: 0 });
   const row = (s, l, n, gap, up) => { for (let k = 0; k < n; k++) { const i = Math.round(((s + k * gap) % road.len) / road.ds) % road.n; heart(road.x[i] - road.tz[i] * l, road.z[i] + road.tx[i] * l, up ? up(k) : 0.9); } };
