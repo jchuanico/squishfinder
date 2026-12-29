@@ -25,12 +25,13 @@ const SECTIONS = {
 };
 export const TONES = ["#1f6f78", "#28508f", "#a83a3f", "#5d3f8c", "#c27a1c", "#2f7d4f"];
 
-export function buildCourse(seed, round) {
+export function buildCourse(seed, round, royale) {
   const r = rng(seed), segs = [], pegs = [], spinners = [], hazards = [], zones = [];
   const C = { seg: (x1, y1, x2, y2, o) => segs.push(Object.assign({ x1, y1, x2, y2, rad: 6, rest: E_RAIL, kind: "wall" }, o)), peg: (x, y, R, o) => pegs.push(Object.assign({ x, y, r: R || 10, rest: E_PIN, kind: "peg", hit: 0 }, o)), spin: (cx, cy, len, av, arms, o) => spinners.push(Object.assign({ cx, cy, len, av, arms: arms || 2, ang: r() * 6, rad: 7, rest: E_RAIL }, o)), hazard: (h) => hazards.push(h) };
   /* the gate and the starting funnel */
   C.seg(70, 230, 730, 230, { kind: "gate", rad: 5 }); C.seg(0, 240, 150, 330); C.seg(TW, 240, 650, 330); zones.push({ name: "Start", y: 0, h: 400, tone: 3 });
   const pick = (a) => a.splice(Math.floor(r() * a.length), 1)[0], open = ["pins", "bumpers", "comb"], turn = ["spinners", "windmill", "gears"], roll = ["zigzag", "steep", "boost"], plan = [pick(open), pick(roll), pick(turn), "split", pick(open), pick(roll), pick(turn), "funnel"]; if (round >= 2) plan.splice(7, 0, pick(open)); if (round >= 3) plan.splice(8, 0, pick(roll));
+  if (royale) { const o = ["pins", "bumpers", "comb"], u = ["spinners", "windmill", "gears"], l = ["zigzag", "steep", "boost"]; plan.splice(0, plan.length, pick(o), pick(u), pick(l), pick(o), "split", pick(u), pick(l), pick(o), pick(u), pick(l)); const again = plan.filter((k) => k !== "split" && k !== "zigzag"); plan.push("funnel", pick(again), pick(again), pick(again), pick(again), pick(again)); } // every section once, then five of them again
   let y = 400; for (const k of plan) { const S = SECTIONS[k], h = S.make(C, y, r); zones.push({ name: S.name, key: k, y, h, tone: S.tone }); y += h; }
   /* the home straight: two shallow rails, a trapdoor, and the line */
   const h0 = y; C.seg(0, y + 60, 560, y + 220); C.hazard({ type: "trapdoor", x1: 290, x2: 390, railY: y + 60 + 160 * 340 / 560, period: 5, open: 0.6, phase: r() * 5, name: "lost in the pit" }); C.seg(TW, y + 420, 240, y + 580); const finish = y + 900; C.seg(0, finish - 200, 180, finish - 160); C.seg(TW, finish - 200, 620, finish - 160); const H = finish + 380; C.seg(0, H - 40, TW, H - 40, { rad: 10, rest: 0.15 }); zones.push({ name: "Home straight", key: "home", y: h0, h: H - h0, tone: 3 });
@@ -39,11 +40,14 @@ export function buildCourse(seed, round) {
 }
 
 /* ================= one heat ================= */
+const STORM_V = 1500, STORM = { type: "line", name: "caught by the red line" };
 export class Race {
-  constructor(countries, seed, round, grace) {
-    this.track = buildCourse(seed, round || 0); this.grace = grace || 6; const slot = countries.map((_, i) => i).sort(() => Math.random() - 0.5);
+  constructor(countries, seed, round, grace, royale) {
+    this.track = buildCourse(seed, round || 0, royale); this.grace = grace || 6; const slot = countries.map((_, i) => i).sort(() => Math.random() - 0.5);
     this.marbles = countries.map((c, i) => { const k = slot[i]; return { c, x: 150 + (k % 4) * 165 + (Math.random() - 0.5) * 20, y: 190 - Math.floor(k / 4) * 40, vx: 0, vy: 0, ang: 0, av: 0, r: MR, done: false, time: null, stillFor: 0, best: 0, bestT: 0, cn: null, dead: false, deadHow: null, deadT: 0, nudges: 3, charge: 0, shells: 1, shell: 0, think: 1 + Math.random() * 4, ai: true }; });
-    this.time = 0; this.started = false; this.finished = []; this.over = false; this.after = null; this.acc = 0; this.ev = null;
+    this.time = 0; this.started = false; this.finished = []; this.over = false; this.after = null; this.acc = 0; this.ev = null; this.storm = null; this.winner = null;
+    /* battle royale: everyone on one course, packed in rows, with a red line that sweeps down behind the pack */
+    if (royale) { this.storm = { y: -60, v: 0, wait: 1.5 }; this.marbles.forEach((m, i) => { const k = slot[i]; m.x = 85 + (k % 16) * 42 + (Math.random() - 0.5) * 5; m.y = 206 - Math.floor(k / 16) * 40; m.shells = 2; }); }
   }
   open() { this.started = true; this.track.segs = this.track.segs.filter((s) => s.kind !== "gate"); this.track.bin(); }
   emit(t, m, a, b) { if (this.ev) this.ev(t, m, a, b); }
@@ -72,13 +76,24 @@ export class Race {
       else { const p = (this.time + h.phase) % h.period; h.active = p < h.open; h.t = p; if (h.active) for (const m of ms) if (!m.dead && !m.done && m.x > h.x1 + 4 && m.x < h.x2 - 4 && Math.abs(m.y - (h.railY - m.r - 6)) < 30) this.smash(m, h); }
     }
     for (const m of ms) {
-      if (m.dead) { m.deadT += dt; continue; } if (!m.done && m.y > T.finish) { m.done = true; m.time = this.time; this.finished.push(m); this.emit("finish", m, this.finished.length); if (this.finished.length === 4) this.after = this.time; }
+      if (m.dead) { m.deadT += dt; continue; } if (!m.done && m.y > T.finish) { m.done = true; m.time = this.time; this.finished.push(m); this.emit("finish", m, this.finished.length); if (!this.storm && this.finished.length === 4) this.after = this.time; }
       if (!m.done && this.started) { if (Math.hypot(m.vx, m.vy) < 40) m.stillFor += dt; else m.stillFor = 0; if (m.stillFor > 1.6) { m.vx += (Math.random() - 0.5) * 900; m.vy -= 500; m.stillFor = 0; } }
       if (m.y > m.best + 1) { m.best = m.y; m.bestT = this.time; } else if (!m.done && this.started && this.time - m.bestT > 3.5) { m.vx += (Math.random() < 0.5 ? -1 : 1) * (700 + Math.random() * 500); m.vy = -700; m.bestT = this.time; }
     }
+    if (this.storm) { if (this.started) this.sweep(dt); return; }
     if (this.started && (ms.every((m) => m.done || m.dead) || (this.after !== null && this.time - this.after > this.grace) || this.time > 60)) this.over = true;
   }
-  smash(m, h) { if (m.shell > 0) { if (!m.saved || this.time - m.saved > 0.4) { m.saved = this.time; this.emit("saved", m, h); } if (h.type === "saw") { const d = Math.hypot(m.x - h.cx, m.y - h.cy) || 1; m.vx += (m.x - h.cx) / d * 60; } return; } m.dead = true; m.deadHow = h.name; m.deadT = 0; m.cn = null; this.emit("smash", m, h); }
+  alive() { let n = 0; for (const m of this.marbles) if (!m.dead) n++; return n; }
+  /* The line wants fewer marbles left the closer the leader is to the finish: 64 at the top, 1 at the bottom. It moves
+     down to whoever is one place too many, at a limited speed, so a marble that keeps rolling can always outrun it. */
+  sweep(dt) {
+    const S = this.storm, ms = this.marbles; if (this.winner) { if (this.time - this.after > 0.7) this.over = true; return; }
+    const ys = ms.filter((m) => !m.dead).map((m) => m.y).sort((a, b) => b - a), p = Math.max(0, Math.min(1, (ys[0] - 900) / (this.track.finish - 2400)));
+    if (this.time > S.wait) { const keep = Math.max(1, Math.ceil(ms.length * Math.pow(1 - p, 1.6))), goal = ys.length > keep ? ys[keep] + MR : S.y, want = Math.max(0, Math.min(STORM_V, (goal - S.y) * 6)); S.v += (want - S.v) * Math.min(1, dt * 5); S.y += S.v * dt; for (const m of ms) if (!m.dead && !m.done && m.y < S.y) this.smash(m, STORM); }
+    const first = this.finished[0] || (this.alive() === 1 ? ms.find((m) => !m.dead) : null) || (this.time > 120 ? this.order()[0] : null);
+    if (first) { this.winner = first; this.after = this.time; this.order().forEach((m, i) => { m.place = i + 1; }); this.emit("win", first); }
+  }
+  smash(m, h) { if (this.storm && (this.winner || this.alive() < 2)) return; if (m.shell > 0) { if (!m.saved || this.time - m.saved > 0.4) { m.saved = this.time; this.emit("saved", m, h); } if (h.type === "saw") { const d = Math.hypot(m.x - h.cx, m.y - h.cy) || 1; m.vx += (m.x - h.cx) / d * 60; } return; } if (this.storm) m.place = this.alive(); m.dead = true; m.deadHow = h.name; m.deadT = 0; m.cn = null; this.emit("smash", m, h); }
   resolve(m, nx, ny, sx, sy, rest, bumper) { const rx = m.vx - sx, ry = m.vy - sy, vn = rx * nx + ry * ny; if (vn >= 0) return; const tx = -ny, ty = nx, vt = rx * tx + ry * ty, e = -vn < 0.25 * PXM ? 0 : rest, jn = (1 + e) * -vn; m.vx += jn * nx; m.vy += jn * ny; const jt = e > 0 ? Math.min(Math.abs(vt), MU * jn) * Math.sign(vt) : 0; m.vx -= jt * tx; m.vy -= jt * ty; m.av = (vt - jt) / m.r; if (e === 0) m.cn = { x: nx, y: ny }; if (-vn > 0.3 * PXM) this.hit(m, -vn, bumper); }
   seg(m, x1, y1, x2, y2, rad, rest, cx, cy, av, boost) { const ex = x2 - x1, ey = y2 - y1; let t = ((m.x - x1) * ex + (m.y - y1) * ey) / (ex * ex + ey * ey); t = t < 0 ? 0 : t > 1 ? 1 : t; const px = x1 + ex * t, py = y1 + ey * t, dx = m.x - px, dy = m.y - py, min = m.r + rad, d2 = dx * dx + dy * dy; if (d2 >= min * min || d2 === 0) return; const d = Math.sqrt(d2), nx = dx / d, ny = dy / d; m.x += nx * (min - d); m.y += ny * (min - d); this.resolve(m, nx, ny, av ? -av * (py - cy) : 0, av ? av * (px - cx) : 0, rest, false); if (boost && ny < 0) { const L = Math.hypot(ex, ey), k = boost * DT * (ey > 0 ? 1 : -1); m.vx += ex / L * k; m.vy += ey / L * k; m.boosted = this.time; } }
   hit(m, v, bumper) { this.emit("hit", m, Math.min(1, v / (4 * PXM)) * (bumper ? 1.3 : 1), bumper); }
