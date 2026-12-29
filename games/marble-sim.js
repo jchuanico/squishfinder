@@ -31,23 +31,25 @@ export function buildCourse(seed, round, royale) {
   /* the gate and the starting funnel */
   C.seg(70, 230, 730, 230, { kind: "gate", rad: 5 }); C.seg(0, 240, 150, 330); C.seg(TW, 240, 650, 330); zones.push({ name: "Start", y: 0, h: 400, tone: 3 });
   const pick = (a) => a.splice(Math.floor(r() * a.length), 1)[0], open = ["pins", "bumpers", "comb"], turn = ["spinners", "windmill", "gears"], roll = ["zigzag", "steep", "boost"], plan = [pick(open), pick(roll), pick(turn), "split", pick(open), pick(roll), pick(turn), "funnel"]; if (round >= 2) plan.splice(7, 0, pick(open)); if (round >= 3) plan.splice(8, 0, pick(roll));
-  if (royale) { const o = ["pins", "bumpers", "comb"], u = ["spinners", "windmill", "gears"], l = ["zigzag", "steep", "boost"]; plan.splice(0, plan.length, pick(o), pick(u), pick(l), pick(o), "split", pick(u), pick(l), pick(o), pick(u), pick(l)); const again = plan.filter((k) => k !== "split" && k !== "zigzag"); plan.push("funnel", pick(again), pick(again), pick(again), pick(again), pick(again)); } // every section once, then five of them again
+  if (royale) { const o = ["pins", "bumpers", "comb"], u = ["spinners", "windmill", "gears"], l = ["zigzag", "steep", "boost"]; plan.splice(0, plan.length, pick(o), pick(u), pick(l), "split", pick(o), pick(u), "funnel"); }
   let y = 400; for (const k of plan) { const S = SECTIONS[k], h = S.make(C, y, r); zones.push({ name: S.name, key: k, y, h, tone: S.tone }); y += h; }
   /* the home straight: two shallow rails, a trapdoor, and the line */
-  const h0 = y; C.seg(0, y + 60, 560, y + 220); C.hazard({ type: "trapdoor", x1: 290, x2: 390, railY: y + 60 + 160 * 340 / 560, period: 5, open: 0.6, phase: r() * 5, name: "lost in the pit" }); C.seg(TW, y + 420, 240, y + 580); const finish = y + 900; C.seg(0, finish - 200, 180, finish - 160); C.seg(TW, finish - 200, 620, finish - 160); const H = finish + 380; C.seg(0, H - 40, TW, H - 40, { rad: 10, rest: 0.15 }); zones.push({ name: "Home straight", key: "home", y: h0, h: H - h0, tone: 3 });
+  const h0 = y; C.seg(0, y + 60, 560, y + 220); C.hazard({ type: "trapdoor", x1: 290, x2: 390, railY: y + 60 + 160 * 340 / 560, period: 5, open: 0.6, phase: r() * 5, name: "lost in the pit" }); C.seg(TW, y + 420, 240, y + 580); const finish = y + 900; C.seg(0, finish - 200, 180, finish - 160); C.seg(TW, finish - 200, 620, finish - 160); const H = finish + (royale ? 700 : 380), hEnd = royale ? finish + 60 : H; zones.push({ name: "Home straight", key: "home", y: h0, h: hEnd - h0, tone: 3 });
+  if (royale) { C.seg(0, H - 170, 400, H - 60, { rad: 10, rest: 0.3 }); C.seg(TW, H - 170, 400, H - 60, { rad: 10, rest: 0.3 }); C.spin(400, H - 275, 150, r() < 0.5 ? 1.6 : -1.6, 3, { rad: 8 }); zones.push({ name: "The pit", key: "pit", y: hEnd, h: H - hEnd, tone: 2 }); } // a stirred bowl for the last stand
+  else C.seg(0, H - 40, TW, H - 40, { rad: 10, rest: 0.15 });
   /* look-up bins, so a marble only checks what is close to it */
   const T = { segs, pegs, spinners, hazards, zones, finish, H, lanes: C.lanes, seed }; T.bin = () => { const n = Math.ceil(H / 100) + 2, S = Array.from({ length: n }, () => []), P = Array.from({ length: n }, () => []), W = Array.from({ length: n }, () => []), put = (B, a, b, o) => { for (let i = Math.max(0, Math.floor((a - 40) / 100)); i <= Math.min(n - 1, Math.floor((b + 40) / 100)); i++) B[i].push(o); }; T.segs.forEach((s) => put(S, Math.min(s.y1, s.y2), Math.max(s.y1, s.y2), s)); pegs.forEach((p) => put(P, p.y - p.r, p.y + p.r, p)); spinners.forEach((w) => put(W, w.cy - w.len, w.cy + w.len, w)); T.S = S; T.P = P; T.W = W; }; T.bin(); return T;
 }
 
 /* ================= one heat ================= */
-const STORM_V = 1500, STORM = { type: "line", name: "caught by the red line" };
+const STORM_V = 510, STORM = { type: "line", name: "caught by the red line" };
 export class Race {
   constructor(countries, seed, round, grace, royale) {
     this.track = buildCourse(seed, round || 0, royale); this.grace = grace || 6; const slot = countries.map((_, i) => i).sort(() => Math.random() - 0.5);
     this.marbles = countries.map((c, i) => { const k = slot[i]; return { c, x: 150 + (k % 4) * 165 + (Math.random() - 0.5) * 20, y: 190 - Math.floor(k / 4) * 40, vx: 0, vy: 0, ang: 0, av: 0, r: MR, done: false, time: null, stillFor: 0, best: 0, bestT: 0, cn: null, dead: false, deadHow: null, deadT: 0, nudges: 3, charge: 0, shells: 1, shell: 0, think: 1 + Math.random() * 4, ai: true }; });
     this.time = 0; this.started = false; this.finished = []; this.over = false; this.after = null; this.acc = 0; this.ev = null; this.storm = null; this.winner = null;
     /* battle royale: everyone on one course, packed in rows, with a red line that sweeps down behind the pack */
-    if (royale) { this.storm = { y: -60, v: 0, wait: 1.5 }; this.marbles.forEach((m, i) => { const k = slot[i]; m.x = 85 + (k % 16) * 42 + (Math.random() - 0.5) * 5; m.y = 206 - Math.floor(k / 16) * 40; m.shells = 2; }); }
+    if (royale) { this.storm = { y: -60, v: 0, wait: 1.5, pit: false, next: 0 }; this.marbles.forEach((m, i) => { const k = slot[i]; m.x = 85 + (k % 16) * 42 + (Math.random() - 0.5) * 5; m.y = 206 - Math.floor(k / 16) * 40; m.shells = 2; }); }
   }
   open() { this.started = true; this.track.segs = this.track.segs.filter((s) => s.kind !== "gate"); this.track.bin(); }
   emit(t, m, a, b) { if (this.ev) this.ev(t, m, a, b); }
@@ -76,7 +78,7 @@ export class Race {
       else { const p = (this.time + h.phase) % h.period; h.active = p < h.open; h.t = p; if (h.active) for (const m of ms) if (!m.dead && !m.done && m.x > h.x1 + 4 && m.x < h.x2 - 4 && Math.abs(m.y - (h.railY - m.r - 6)) < 30) this.smash(m, h); }
     }
     for (const m of ms) {
-      if (m.dead) { m.deadT += dt; continue; } if (!m.done && m.y > T.finish) { m.done = true; m.time = this.time; this.finished.push(m); this.emit("finish", m, this.finished.length); if (!this.storm && this.finished.length === 4) this.after = this.time; }
+      if (m.dead) { m.deadT += dt; continue; } if (this.storm && m.y > T.H - 30) { m.y = T.H - 90; m.vy = 0; } if (!this.storm && !m.done && m.y > T.finish) { m.done = true; m.time = this.time; this.finished.push(m); this.emit("finish", m, this.finished.length); if (!this.storm && this.finished.length === 4) this.after = this.time; }
       if (!m.done && this.started) { if (Math.hypot(m.vx, m.vy) < 40) m.stillFor += dt; else m.stillFor = 0; if (m.stillFor > 1.6) { m.vx += (Math.random() - 0.5) * 900; m.vy -= 500; m.stillFor = 0; } }
       if (m.y > m.best + 1) { m.best = m.y; m.bestT = this.time; } else if (!m.done && this.started && this.time - m.bestT > 3.5) { m.vx += (Math.random() < 0.5 ? -1 : 1) * (700 + Math.random() * 500); m.vy = -700; m.bestT = this.time; }
     }
@@ -85,11 +87,15 @@ export class Race {
   }
   alive() { let n = 0; for (const m of this.marbles) if (!m.dead) n++; return n; }
   /* The line wants fewer marbles left the closer the leader is to the finish: 64 at the top, 1 at the bottom. It moves
-     down to whoever is one place too many, at a limited speed, so a marble that keeps rolling can always outrun it. */
+     down to whoever is one place too many, at a slow top speed, so a marble that keeps rolling outruns it and reaches the pit at the bottom. */
   sweep(dt) {
     const S = this.storm, ms = this.marbles; if (this.winner) { if (this.time - this.after > 0.7) this.over = true; return; }
     const ys = ms.filter((m) => !m.dead).map((m) => m.y).sort((a, b) => b - a), p = Math.max(0, Math.min(1, (ys[0] - 900) / (this.track.finish - 2400)));
-    if (this.time > S.wait) { const keep = Math.max(1, Math.ceil(ms.length * Math.pow(1 - p, 1.6))), goal = ys.length > keep ? ys[keep] + MR : S.y, want = Math.max(0, Math.min(STORM_V, (goal - S.y) * 6)); S.v += (want - S.v) * Math.min(1, dt * 5); S.y += S.v * dt; for (const m of ms) if (!m.dead && !m.done && m.y < S.y) this.smash(m, STORM); }
+    if (!S.pit && S.y > this.track.finish + 60) { S.pit = true; this.emit("pit", ms.find((m) => !m.dead)); }
+    if (S.pit) { // the last stand: the line sinks to the highest marble, breaks that one, then waits a beat
+      let top = null, n = 0; for (const m of ms) if (!m.dead) { n++; if (m.shell <= 0 && (!top || m.y < top.y)) top = m; }
+      if (top && top.y - MR > S.y) S.y = Math.min(top.y - MR, S.y + STORM_V * 0.5 * dt); else if (top && this.time > S.next) { this.smash(top, STORM); S.next = this.time + (n > 12 ? 0.15 : n > 5 ? 0.35 : 0.6); }
+    } else if (this.time > S.wait) { const keep = Math.max(1, Math.ceil(ms.length * Math.pow(1 - p, 1.6))), goal = ys.length > keep ? ys[keep] + MR : S.y, want = Math.max(0, Math.min(STORM_V, (goal - S.y) * 6)); S.v += (want - S.v) * Math.min(1, dt * 5); S.y += S.v * dt; for (const m of ms) if (!m.dead && !m.done && m.y < S.y) this.smash(m, STORM); }
     const first = this.finished[0] || (this.alive() === 1 ? ms.find((m) => !m.dead) : null) || (this.time > 120 ? this.order()[0] : null);
     if (first) { this.winner = first; this.after = this.time; this.order().forEach((m, i) => { m.place = i + 1; }); this.emit("win", first); }
   }
