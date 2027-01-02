@@ -46,7 +46,7 @@ const sayT0 = (v) => (v || 1) < 1;
 function say(t, sub, secs) { const s = $("say"); s.textContent = t; if (sub) { const m = document.createElement("small"); m.textContent = sub; s.append(m); } s.classList.toggle("sm", sayT0(secs)); s.classList.remove("go"); void s.offsetWidth; s.classList.add("go"); sayT = secs || 1; }
 const first = (s) => s.name.split(" ")[0], who = (id) => { const q = sim.p[id]; return TEAMS[teamsNow[q.team]].squishes[q.role]; };
 const ord = (n) => (n > 3 ? "Overtime" : ["1st", "2nd", "3rd"][n - 1] + " period"), mmss = (t) => { const s = Math.ceil(t); return (s / 60 | 0) + ":" + String(s % 60).padStart(2, "0"); };
-let hudKey = ""; function hud(f) {
+let hudKey = ""; function hud(f) { if (sim.state !== "goal" && !rp) view.board({ us: sim.score[0], them: sim.score[1], clock: sim.period > 3 ? "OT" : mmss(sim.clock), per: ord(sim.period).toUpperCase() });
   const q = sim.p[sim.ctl[0]], key = [sim.score, sim.period, Math.ceil(sim.clock)].join(); if (key !== hudKey) { hudKey = key; $("sUs").textContent = sim.score[0]; $("sThem").textContent = sim.score[1]; $("clock").textContent = sim.period > 3 ? "OT" : mmss(sim.clock); $("per").textContent = sim.period > 3 ? "Next goal wins" : ord(sim.period); }
   $("mBar").style.width = Math.round(f.crowd * 100) + "%"; $("sBar").style.width = Math.round((q ? q.st : 1) * 100) + "%";
   // short coaching: only on Easy, or for the first few games
@@ -103,7 +103,7 @@ async function start() {
   await view.setTeams([a, b], n); const ladder = ["easy", "medium", "hard"], lvl = opt.mode === "cup" ? ladder[Math.min(2, Math.max(0, ladder.indexOf(cup.diff) + [0, 0, 1][cup.n]))] : opt.diff;
   sim = new Sim({ teams: [stats(a), stats(b)], diff: opt.mode === "duo" ? "medium" : lvl, human: [true, opt.mode === "duo"], skaters: n, period: +opt.len }); hist = []; rp = null; demo = false; hudKey = ""; acc = 0;
   document.documentElement.style.setProperty("--us", a.color); document.documentElement.style.setProperty("--them", b.color); $("nUs").textContent = a.name; $("nThem").textContent = b.name; $("aUs").textContent = a.ab; $("aThem").textContent = b.ab;
-  $("setup").hidden = true; $("panel").hidden = true; $("hud").hidden = false; $("rep").hidden = true; $("pad").hidden = !matchMedia("(pointer:coarse)").matches; view.clearFx(); view.snap(); phase = "play"; paused = false; say("Drop the puck!", opt.mode === "cup" ? "Squish Cup, game " + (cup.n + 1) + " of 3" : a.name + " against " + b.name, 1.6); Snd.play("stop1");
+  $("setup").hidden = true; $("panel").hidden = true; $("hud").hidden = false; $("rep").hidden = true; $("pad").hidden = !matchMedia("(pointer:coarse)").matches; view.clearFx(); view.snap(); view.intro(); phase = "play"; paused = false; say("Drop the puck!", opt.mode === "cup" ? "Squish Cup, game " + (cup.n + 1) + " of 3" : a.name + " against " + b.name, 1.6); Snd.play("stop1");
 }
 function menu() { demo = true; phase = "menu"; paused = false; rp = null; $("panel").hidden = true; $("hud").hidden = true; $("pad").hidden = true; $("setup").hidden = false; $("say").textContent = ""; $("playBtn").disabled = false; newDemo(); view.clearFx(); paint(); Snd.pause(false); Snd.stop(); Snd.play("menu"); }
 const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids); return e; };
