@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Squish Arcade: Free Squishmallow Games | Squish Finder</title>
-<meta name="description" content="Free Squishmallow-style games in your browser: Squish Rally kart racing, Dream Catcher 3D claw machine, Squish Pickleball doubles and Squish Pinball, plus marble racing, motocross, a world strategy game and a quiz. No sign-up, global leaderboards, works on phones.">
+<meta name="description" content="Free Squishmallow-style games in your browser: Squish Hockey, Squish Rally kart racing, Dream Catcher 3D claw machine, Squish Pickleball doubles and Squish Pinball, plus marble racing, motocross, a world strategy game and a quiz. No sign-up, global leaderboards, works on phones.">
 <meta name="theme-color" content="#2a1d47">
 <link rel="canonical" href="https://squishfinder.ca/games/">
 <meta property="og:title" content="Squish Arcade: free Squishmallow games">
-<meta property="og:description" content="Kart racing, a claw machine, doubles pickleball and pinball, all starring cute squishes. Free, no sign-up, with global leaderboards.">
+<meta property="og:description" content="Ice hockey, kart racing, a claw machine, doubles pickleball and pinball, all starring cute squishes. Free, no sign-up, with global leaderboards.">
 <meta property="og:url" content="https://squishfinder.ca/games/">
 <meta property="og:image" content="https://squishfinder.ca/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,7 +23,8 @@
 {"@type":"ListItem","position":5,"url":"https://squishfinder.ca/games/bikes","name":"Country Bikes"},
 {"@type":"ListItem","position":6,"url":"https://squishfinder.ca/games/conquest","name":"Flag Conquest"},
 {"@type":"ListItem","position":7,"url":"https://squishfinder.ca/games/trivia","name":"Trivia 2032"},
-{"@type":"ListItem","position":8,"url":"https://squishfinder.ca/games/rally","name":"Squish Rally: 3D kart racing"}]}
+{"@type":"ListItem","position":8,"url":"https://squishfinder.ca/games/rally","name":"Squish Rally: 3D kart racing"},
+{"@type":"ListItem","position":9,"url":"https://squishfinder.ca/games/hockey","name":"Squish Hockey: old-school ice hockey"}]}
 </script>
 <style>
   :root{--bg:#1d1433;--bg2:#2e2152;--card:#3a2b63;--ink:#fff6fb;--soft:#cbbde6;--pink:#ff7fae;--pink2:#ff5c97;--gold:#ffd166;--purple:#8f73e6}
@@ -57,7 +58,7 @@
   .art::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(18,7,50,.1) 40%,rgba(28,13,72,.72) 78%,#2c1a62 100%);pointer-events:none}
   .art::after{content:"";position:absolute;top:-30%;bottom:-30%;left:-60%;width:34%;z-index:2;transform:skewX(-18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.28),transparent);transition:left .7s;pointer-events:none}
   .game:hover .art::after{left:130%}
-  .game.wide{grid-column:1/-1}.game[data-game="rally"]{--glow:#ff9a3c}
+  .game.wide{grid-column:1/-1}.game[data-game="rally"]{--glow:#ff9a3c}.game[data-game="hockey"]{--glow:#5fd4ff}
   @media (min-width:601px){.game.wide{flex-direction:row}.game.wide .art{flex:0 0 58%;aspect-ratio:auto;min-height:340px}.game.wide .art::before{background:linear-gradient(90deg,rgba(44,26,98,0) 72%,#33206e 100%)}.game.wide .body{padding:24px 24px 22px 14px;justify-content:center}.game.wide .body h2{margin-top:0;font-size:clamp(2.1rem,4vw,3rem)}.game.wide .facts{margin-top:4px}}
   @media (max-width:900px) and (min-width:601px){.game:last-child{flex-direction:row}.game:last-child .art{flex:0 0 48%;aspect-ratio:auto;min-height:330px}.game:last-child .art::before{background:none}.game:last-child .body{padding-top:20px}.game:last-child .body h2{margin-top:0}}
   @media (max-width:600px){.art{aspect-ratio:1/.92}}
@@ -119,6 +120,16 @@
   </section>
 
   <div class="games">
+    <a class="game wide" href="/games/hockey?from=arcade" data-game="hockey">
+      <div class="art"><img src="art/hockey.webp?v=20270101" width="1120" height="750" alt="A squish snapping a one-timer past a diving goalie in Squish Hockey" fetchpriority="high"><span class="badge hot">New</span></div>
+      <div class="body">
+        <h2>Squish Hockey</h2>
+        <p>Fast, old-school ice hockey with very soft players. Snap one-timers, sneak wraparounds and squish rivals into the boards, then watch the replay.</p>
+        <div class="tags"><span>Ice hockey</span><span>1 or 2 players</span><span>Win the Squish Cup</span></div>
+        <div class="facts"><div><span>⭐ You</span><b data-you>Not played yet</b></div></div>
+        <span class="play">Play</span>
+      </div>
+    </a>
     <a class="game wide" href="/games/rally?from=arcade" data-game="rally">
       <div class="art"><img src="art/rally.webp?v=20261227" width="1120" height="750" alt="Squishes in off-road karts bursting through the Squish Rally start gate" fetchpriority="high"><span class="badge hot">New</span></div>
       <div class="body">
@@ -226,6 +237,10 @@
   var cups = load("mnc_wins", 0), medals = (load("cb_tour", []) || []).filter(Boolean).length, worlds = load("fc_wins", 0), quiz = 0;
   try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf("t32_best_") === 0) quiz = Math.max(quiz, +load(k, 0) || 0); } } catch (e) {}
   other("marble", cups && many(cups, "cup") + " won"); other("bikes", medals && medals + " of 8 medals won"); other("conquest", worlds && many(worlds, "world") + " won"); other("trivia", quiz && "Best " + n(quiz) + " points");
+
+  // Squish Hockey: record on this device
+  var hk = load("sf_hockey", null);
+  if (hk && hk.games) set("hockey", "you", many(hk.w, "win") + " in " + many(hk.games, "game") + (hk.cups ? " · " + many(hk.cups, "cup") : ""));
 
   // Squish Rally: wins and best lap on this device
   var rw = load("sf_rally_wins", 0), rl = load("sf_rally_lap", 0);

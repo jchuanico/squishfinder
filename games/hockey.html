@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Squish Hockey: Free 16-Bit Style Hockey Game | Squish Finder</title>
+<meta name="description" content="Squish Hockey: fast, two-button, old-school ice hockey starring 24 squishes. Snap one-timers, sneak wraparounds and squish people into the boards. Free, no sign-up.">
+<meta name="theme-color" content="#0b0620">
+<link rel="canonical" href="https://squishfinder.ca/games/hockey">
+<meta property="og:title" content="Squish Hockey: free old-school ice hockey with squishes">
+<meta property="og:description" content="Snap one-timers, sneak wraparounds and squish people into the boards. Play alone, with a friend, or win the Squish Cup. Free, no sign-up.">
+<meta property="og:url" content="https://squishfinder.ca/games/hockey">
+<meta property="og:image" content="https://squishfinder.ca/games/art/hockey.webp">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Bungee&display=swap" rel="stylesheet">
+<style>
+  :root{--night:#0b0620;--panel:#1a1040;--line:#4a3a8c;--ink:#f6f3ff;--soft:#c3b8ec;--gold:#ffd23f;--hot:#ff3f8e;--us:#16b8c8;--them:#ff7a1a}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--ink);font:700 16px/1.3 "Baloo 2",system-ui,sans-serif;overscroll-behavior:none}
+  button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+  button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  [hidden]{display:none!important}
+  #stage{position:fixed;inset:0}
+  #stage canvas.gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .b{font-family:Bungee,"Baloo 2",sans-serif;font-weight:400}
+  /* scoreboard */
+  #bug{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:stretch;background:#07041a;border:3px solid #2b1f62;border-radius:10px;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.35);white-space:nowrap;z-index:3}
+  #bug .tm{display:flex;align-items:center;gap:8px;padding:2px 10px;font-size:clamp(.72rem,2.3vw,1rem)}
+  #bug .tm b{font-size:1.75em;line-height:1.15;min-width:1.1em;text-align:center}
+  #bug .us{background:var(--us)}#bug .them{background:var(--them)}
+  #bug .tm span{text-shadow:0 2px 0 rgba(0,0,0,.35)}#bug .tm b{text-shadow:0 2px 0 rgba(0,0,0,.35)}
+  #bug .mid{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 12px;min-width:84px}
+  #clock{font-size:1.25rem;line-height:1.05;color:var(--gold);font-variant-numeric:tabular-nums}
+  #per{font-size:.72rem;color:var(--soft)}
+  #meter{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(70px,calc(env(safe-area-inset-top) + 62px));width:118px;z-index:3;font-size:.74rem;color:#fff;text-shadow:0 1px 3px #000}
+  #meter i{display:block;height:9px;border-radius:5px;background:#07041a;border:2px solid #2b1f62;overflow:hidden;margin-top:1px}#meter i u{display:block;height:100%;width:30%;background:linear-gradient(90deg,#53e07a,var(--gold) 60%,#ff3b4e)}
+  #stam{margin-top:5px}
+  #pauseBtn{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:5;width:46px;height:46px;border-radius:12px;border:3px solid #2b1f62;background:#07041a}
+  #say{position:fixed;left:0;right:0;top:19%;text-align:center;z-index:3;pointer-events:none;font-size:clamp(2rem,9vw,5.6rem);line-height:.95;color:#fff;-webkit-text-stroke:.05em #2a0e4f;paint-order:stroke fill;text-shadow:0 .07em 0 #2a0e4f}
+  #say.go{animation:squish .55s cubic-bezier(.2,1.6,.4,1)}#say small{display:block;font:800 clamp(1rem,2.6vw,1.5rem)/1.2 "Baloo 2";-webkit-text-stroke:.16em #2a0e4f;text-shadow:none;color:var(--gold);margin-top:.3em}
+  #say.sm{font-size:clamp(1.5rem,5vw,3rem)}
+  @keyframes squish{0%{transform:scale(1.7,.2)}35%{transform:scale(.8,1.28)}60%{transform:scale(1.12,.88)}80%{transform:scale(.97,1.04)}100%{transform:none}}
+  #tip{position:fixed;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;background:#07041aee;border:3px solid var(--gold);border-radius:12px;padding:5px 16px;font-size:1.05rem;text-align:center;pointer-events:none;white-space:nowrap}
+  #tip kbd{display:inline-block;background:var(--gold);color:#2a0e4f;border-radius:7px;padding:0 9px;margin:0 3px;font:inherit}
+  #rep{position:fixed;left:18px;bottom:18px;z-index:3;font-size:1.3rem;color:#fff;background:#d8143a;padding:3px 14px;border-radius:8px}
+  #rep small{font:700 .8rem "Baloo 2";margin-left:8px}
+  /* touch */
+  #pad{position:fixed;inset:auto 0 0 0;height:min(46%,330px);z-index:4;touch-action:none;user-select:none;-webkit-user-select:none}
+  #zone{position:absolute;inset:0 50% 0 0;touch-action:none}#knob,#base{position:absolute;border-radius:50%;pointer-events:none}
+  #base{width:118px;height:118px;left:26px;bottom:max(30px,env(safe-area-inset-bottom));background:#ffffff1f;border:3px solid #ffffff66}#knob{width:56px;height:56px;left:57px;bottom:calc(max(30px,env(safe-area-inset-bottom)) + 31px);background:#ffffffd0}
+  #pad button{position:absolute;border:0;border-radius:50%;width:84px;height:84px;font-size:.98rem;line-height:1.05;color:#fff;touch-action:none;box-shadow:0 5px 0 rgba(0,0,0,.4)}
+  #pad button.on{transform:translateY(4px);box-shadow:none;filter:brightness(1.25)}
+  #tA{right:112px;bottom:max(24px,env(safe-area-inset-bottom));background:#2f7df0}#tB{right:20px;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 52px);background:#e8265f;width:92px!important;height:92px!important}#tC{right:128px;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 96px);background:#7a52e8;width:66px!important;height:66px!important;font-size:.82rem!important}
+  /* menus */
+  .screen{position:fixed;inset:0;z-index:6;overflow-y:auto;display:flex;padding:max(14px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom));background:linear-gradient(90deg,#0b0620f2 0,#0b0620cc 46%,#0b062033 78%)}
+  .sheet{width:min(560px,100%);margin:auto 0;display:grid;gap:14px}
+  .screen.mid{background:#0b0620c9}.screen.mid .sheet{margin:auto}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.top a{color:var(--soft)}
+  .chips{display:flex;gap:6px}.chips button{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:3px 11px;font-size:.86rem}.chips button[aria-pressed=false]{opacity:.5;text-decoration:line-through}
+  h1{margin:0;font-size:clamp(2.7rem,9vw,4.9rem);line-height:.84;color:#fff;text-shadow:0 5px 0 #c3155f}h1 span{display:block;color:var(--gold);text-shadow:0 5px 0 #b04a00}
+  h2{margin:0;font-size:1.02rem;color:var(--soft)}h2.b{font-size:clamp(1.7rem,6vw,2.7rem);color:var(--gold);line-height:1}
+  p{margin:0;color:var(--soft);max-width:54ch}
+  .row{display:flex;gap:6px;flex-wrap:wrap}.row button{flex:1 1 auto;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:7px 13px;min-height:44px}.row button[aria-pressed=true]{background:var(--gold);color:#2a0e4f;border-color:var(--gold)}
+  .opts{display:grid;grid-template-columns:1.45fr 1.05fr 1.3fr;gap:12px}.opts h2{margin-bottom:4px}.opts .row{flex-wrap:nowrap;gap:4px}.opts .row button{padding:5px 4px;font-size:.88rem;white-space:nowrap}
+  .teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .teams button{text-align:left;border:3px solid transparent;border-radius:14px;padding:7px 10px 4px;background:var(--c);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);position:relative;min-width:0}
+  .teams button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--gold)}.teams button.foe{border-color:#07041a;box-shadow:none}
+  .teams .b{display:block;font-size:clamp(.82rem,2.7vw,1.06rem);line-height:1.1}.teams small{display:block;font-size:.78rem;line-height:1.2}
+  .teams .sq{display:flex;margin:2px -4px 0}.teams .sq svg{width:17.5%;flex:1 1 0;min-width:0;height:auto}
+  .tag{position:absolute;right:8px;top:-9px;background:#07041a;color:var(--gold);border-radius:6px;padding:0 8px;font-size:.74rem;text-shadow:none}
+  .cta{background:var(--hot);border:0;border-radius:14px;padding:12px 30px;font-size:1.35rem;color:#fff;box-shadow:0 6px 0 #9c124f;min-height:54px}.cta:active{transform:translateY(4px);box-shadow:0 2px 0 #9c124f}
+  .quiet{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:8px 18px;min-height:46px;color:var(--ink);text-decoration:none;display:inline-grid;place-items:center}
+  .btns{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding-bottom:6px}
+  details{background:#120a33;border-radius:12px;padding:8px 14px}summary{cursor:pointer}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:8px 0 2px;font-size:.94rem}dt{color:var(--gold)}dd{margin:0;color:var(--soft)}
+  table{border-collapse:collapse;width:100%}td,th{padding:3px 8px;text-align:center;font-weight:700}td:first-child,th:first-child{text-align:right}td:last-child,th:last-child{text-align:left}tr+tr{border-top:1px solid #32256c}td:nth-child(2){color:var(--soft);font-size:.9rem}
+  .stars{display:flex;gap:10px;justify-content:center}.stars div{flex:1;text-align:center;font-size:.86rem;line-height:1.15;color:var(--soft)}.stars svg{width:74px;height:74px;display:block;margin:0 auto}.stars b{display:block;color:#fff}
+  .final{display:flex;justify-content:center;align-items:center;gap:18px;font-size:1.05rem}.final b{font-size:3.4rem;line-height:1}
+  .fine{font-size:.76rem;color:#9d90cf}
+  @media (max-width:600px){.screen{background:linear-gradient(180deg,#0b062099,#0b0620e6 30%)}.sheet{gap:11px}.opts{grid-template-columns:1fr 1fr}#bug .nm{display:none}#bug .ab{display:inline}#meter{width:92px}}
+  @media (min-width:601px){#bug .ab{display:none}}
+  @media (max-height:520px){#say{top:14%;font-size:3rem}#pad{height:72%}}
+  @media (prefers-reduced-motion:reduce){#say.go{animation:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/","studio":"./studio.js?v=20261226","plush":"./plush.js?v=20261226","./hockey-sim.js":"./hockey-sim.js?v=1c","./hockey-view.js":"./hockey-view.js?v=1c","./hockey-sound.js":"./hockey-sound.js?v=1c"},"integrity":{"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js":"sha384-8/hf5tabFfIo0BPku31TKUvGIKpWGYaMwNtlSNqNyZzXgZCMd4lnOGWbJElML9dv","https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js":"sha384-jHGXS4+FuVOBnZkNme2ury3Ccg5DWDLYK22xX/WGdZCZsjRM4J+3n6Qc4CXx1Hjf"}}</script>
+</head>
+<body>
+<div id="stage" aria-label="Ice hockey rink with squishes playing"></div>
+
+<div id="hud" hidden>
+  <div id="bug"><div class="tm us"><span class="b nm" id="nUs"></span><span class="b ab" id="aUs"></span><b class="b" id="sUs">0</b></div><div class="mid"><span class="b" id="clock">2:00</span><span id="per">1st period</span></div><div class="tm them"><b class="b" id="sThem">0</b><span class="b nm" id="nThem"></span><span class="b ab" id="aThem"></span></div></div>
+  <div id="meter">Crowd<i><u id="mBar"></u></i><div id="stam">Hustle<i><u id="sBar" style="background:#5fd4ff"></u></i></div></div>
+  <button id="pauseBtn" class="b" aria-label="Pause">II</button>
+  <div id="tip" hidden></div>
+  <div id="rep" class="b" hidden>Replay<small>press any button to skip</small></div>
+</div>
+<div id="say" class="b" aria-live="polite"></div>
+<div id="pad" hidden><div id="zone"><div id="base"></div><div id="knob"></div></div><button id="tC" type="button">Hustle</button><button id="tA" type="button">Pass</button><button id="tB" type="button">Shoot</button></div>
+
+<main class="screen" id="setup">
+  <div class="sheet">
+    <div class="top"><a href="/games/?from=hockey">Squish Arcade</a><div class="chips"><button id="musicBtn" type="button">Organ</button><button id="sfxBtn" type="button">Sounds</button><button id="gfxBtn" type="button">HD</button></div></div>
+    <h1 class="b">Squish <span>Hockey</span></h1>
+    <p>Two buttons, fast ice and very soft players. Set up the one-timer, or sneak it in around the post.</p>
+    <div class="row" id="modeSeg" role="group" aria-label="Game mode"><button type="button" data-v="quick">One game</button><button type="button" data-v="cup">Squish Cup</button><button type="button" data-v="duo">Two players</button></div>
+    <div><h2 id="teamT">Pick your team</h2><div class="teams" id="teams"></div></div>
+    <div class="opts">
+      <div><h2>Skill</h2><div class="row" id="diffSeg"><button type="button" data-v="easy">Easy</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="hard">Hard</button></div></div>
+      <div><h2>Skaters</h2><div class="row" id="numSeg"><button type="button" data-v="3">3 on 3</button><button type="button" data-v="5">5 on 5</button></div></div>
+      <div><h2>Period</h2><div class="row" id="lenSeg"><button type="button" data-v="60">1 min</button><button type="button" data-v="120">2 min</button><button type="button" data-v="180">3 min</button></div></div>
+    </div>
+    <div class="btns"><button class="cta b" id="playBtn" type="button" disabled>Loading</button><span id="rec" style="color:var(--soft)"></span></div>
+    <details><summary>How to play</summary><dl id="keys1">
+      <dt>Move</dt><dd>Arrow keys or WASD</dd><dt>Z (or J)</dt><dd>Pass. When you don't have the puck: switch squish.</dd><dt>X (or K, Space)</dt><dd>Shoot, and hold it for a slap shot. When you don't have the puck: body check.</dd><dt>C (or L, Shift)</dt><dd>Hustle for a burst of speed.</dd>
+      <dt>One-timer</dt><dd>Pass to a friend, then press shoot before the puck gets there. Press it at the last moment for a perfect one.</dd><dt>Wraparound</dt><dd>Skate behind their net and press shoot as you come around the post. The goalie has to slide across to stop you.</dd><dt>Aim</dt><dd>Hold left or right while you shoot to pick a corner.</dd><dt>Face-off</dt><dd>Press pass the moment the puck drops. Too early and you lose it.</dd>
+      <dt>Two players</dt><dd>Player 1: WASD with F, G, H. Player 2: arrows with the comma, period and slash keys. Gamepads work too.</dd></dl></details>
+    <p class="fine">Fan-made game. Not affiliated with or endorsed by Jazwares or Squishmallows, or by any hockey league. Illustrations are original fan art.</p>
+  </div>
+</main>
+
+<section class="screen mid" id="panel" hidden><div class="sheet"><h2 class="b" id="pT"></h2><div id="pBody"></div><div class="btns" id="pBtns"></div></div></section>
+
+<script src="../data.js"></script>
+<script src="squish-art.js"></script>
+<!-- Search crawlers get the page text only (the engine is skipped for them so their renderers never time out). -->
+<script>if (!/bot|crawler|spider|slurp|Google-InspectionTool|Lighthouse/i.test(navigator.userAgent)) import("./hockey.js?v=1c").catch(function (e) { console.error(e); document.getElementById("playBtn").textContent = "Could not load. Please refresh."; });</script>
+</body>
+</html>
